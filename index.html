@@ -97,6 +97,7 @@
       body > header { padding: .5rem .65rem; }
       body > header .max-w-6xl { flex-wrap: nowrap; gap: .5rem; }
       body > header .max-w-6xl { position: relative; }
+      #mobileNavToggle { flex: 0 0 auto; margin-left: auto; }
       .brand-mark { width: 2.65rem; height: 2.65rem; }
       .brand-name { font-size: 1rem; line-height: 1.15; text-align: left; }
       .mobile-quick-actions {
@@ -152,7 +153,7 @@
         <img src="logo.png" alt="Lodora House Hunters and Homes logo" class="brand-mark shrink-0" />
         <span class="brand-name">Lodora House<br class="sm:hidden" /> Hunters and Homes</span>
       </button>
-      <button type="button" id="mobileNavToggle" onclick="toggleMobileNav()" aria-label="Open menu" aria-expanded="false" class="rounded-lg border px-3 py-2 text-xl leading-none md:hidden">☰</button>
+      <button type="button" id="mobileNavToggle" onclick="toggleMobileNav()" aria-label="Open menu" aria-expanded="false" class="rounded-lg border px-3 py-2 text-2xl leading-none md:hidden">⋮</button>
       <div class="mobile-quick-actions" aria-label="Quick actions">
         <button type="button" onclick="handlePostHouseClick()" class="rounded-lg bg-emerald-600 font-semibold text-white">Advertise building</button>
         <button type="button" onclick="openSupportPage()" class="rounded-lg border border-emerald-300 bg-emerald-50 font-semibold text-emerald-900">Support Lodora to grow</button>
@@ -1390,7 +1391,7 @@
       const open = nav.classList.toggle('mobile-open');
       button.setAttribute('aria-expanded', String(open));
       button.setAttribute('aria-label', open ? 'Close menu' : 'Open menu');
-      button.textContent = open ? '✕' : '☰';
+      button.textContent = open ? '✕' : '⋮';
     };
 
     window.openReferralLink = () => {
