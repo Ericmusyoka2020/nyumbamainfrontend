@@ -1,0 +1,919 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <!-- Replace with the deployed API origin when publishing this frontend. -->
+  <meta name="api-base" content="http://localhost:4000" />
+  <title>Lodora House Hunters and Homes — Admin Control Panel</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    .text-xs { font-size: .875rem; line-height: 1.25rem; }
+  </style>
+</head>
+<body class="bg-slate-950 text-slate-900 min-h-screen">
+  <header class="bg-slate-900 text-white border-b border-slate-800 px-4 py-3">
+    <div class="max-w-7xl mx-auto flex flex-wrap items-center justify-between gap-3">
+      <div class="flex items-center gap-3">
+        <span class="text-xl font-bold text-amber-400">Lodora Admin</span>
+        <a href="index.html" class="text-xs px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700">User Site</a>
+      </div>
+      <div class="flex items-center gap-2">
+        <span id="adminStatusLabel" class="text-xs text-slate-300"></span>
+        <button type="button" id="adminLockBtn" onclick="lockAdmin()" class="hidden px-3 py-1.5 rounded-lg border border-slate-700 text-xs text-red-300">
+          Lock Admin
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <div id="adminBannerWrap" class="fixed right-4 top-4 z-50 hidden w-[min(34rem,calc(100vw-2rem))]">
+    <div class="p-3 rounded-lg bg-amber-100 text-amber-950 text-sm flex justify-between items-center shadow-xl">
+      <span id="adminBannerMsg"></span>
+      <button type="button" onclick="document.getElementById('adminBannerWrap').classList.add('hidden')" class="font-bold ml-4">✕</button>
+    </div>
+  </div>
+
+  <!-- Admin passcode is validated by the backend. -->
+  <main id="adminLockedBox" class="max-w-md mx-auto my-12 p-6 bg-white rounded-2xl border space-y-4">
+    <h1 class="text-xl font-bold text-center">Admin Passcode Access</h1>
+    <p class="text-xs text-slate-600 text-center">
+      Enter the administrator passcode configured on the server to open the admin dashboard.
+    </p>
+
+    <form onsubmit="unlockWithPasscode(event)" class="space-y-3">
+      <div class="relative flex items-center">
+        <input id="adminPasscodeInput" type="password" placeholder="Admin passcode" maxlength="128" class="w-full border rounded-lg px-3 py-2 pr-16 text-sm text-center tracking-widest" required />
+        <button type="button" onclick="togglePassVisibility('adminPasscodeInput', this)" class="absolute right-2 px-2 py-1 text-xs font-semibold text-slate-700 bg-slate-100 rounded">
+          View
+        </button>
+      </div>
+      <button type="submit" class="w-full py-2.5 rounded-xl bg-amber-500 text-slate-950 text-sm font-bold">
+        Enter Admin
+      </button>
+    </form>
+  </main>
+
+  <main id="adminDashboard" class="max-w-7xl mx-auto p-4 space-y-6 hidden">
+    <section id="statsCards" class="grid grid-cols-2 md:grid-cols-6 gap-3"></section>
+
+    <section class="bg-white p-5 rounded-xl border space-y-3">
+      <h2 class="text-lg font-bold">Reported Posts Queue</h2>
+      <div id="adminReportsList" class="space-y-2"></div>
+    </section>
+
+    <section class="bg-white p-5 rounded-xl border space-y-3">
+      <h2 class="text-lg font-bold">Post Approval & Moderation Queue</h2>
+      <label class="block max-w-xl space-y-1 text-sm font-semibold">Search listings
+        <input id="adminPropertySearch" type="search" oninput="renderAdminProperties()" placeholder="Building, owner/agent, location, contact or WhatsApp number" class="w-full rounded border px-3 py-2 text-base font-normal" />
+      </label>
+      <label class="block max-w-xs space-y-1 text-sm font-semibold">Filter listings
+        <select id="adminPropertyFilter" onchange="renderAdminProperties()" class="w-full rounded border px-3 py-2 text-base">
+          <option value="ALL">All listings</option>
+          <option value="PENDING_APPROVAL">Pending approval</option>
+          <option value="APPROVED">Approved</option>
+          <option value="REJECTED">Rejected</option>
+          <option value="PAUSED">Paused</option>
+          <option value="CONTACTS_LOCKED">Contacts locked</option>
+        </select>
+      </label>
+      <div id="adminPropsList" class="space-y-2"></div>
+    </section>
+
+    <form onsubmit="saveSystemConfig(event)" class="bg-white p-5 rounded-xl border space-y-3">
+      <h3 class="font-bold">Free Listings & Contact Unlock Pricing</h3>
+      <p class="text-sm text-slate-600">Each account gets a configurable number of free listings. Listings remain visible after the free contact period; a small system fee is required to unlock contacts. The fee goes to Lodora, not the landlord or house owner. Three photos are included per new listing; the fourth photo costs the configured add-photo fee.</p>
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+        <div>
+          <label class="text-xs font-semibold text-slate-600">Free Posts per Account</label>
+          <input id="cFreePosts" type="number" min="1" max="100" step="1" class="w-full border rounded px-3 py-2 text-sm" required />
+        </div>
+        <div>
+          <label class="text-xs font-semibold text-slate-600">Add Fourth Photo Fee (KES)</label>
+          <input id="cAddPhotoPrice" type="number" min="1" max="1000000" step="1" class="w-full border rounded px-3 py-2 text-sm" required />
+        </div>
+        <div>
+          <label class="text-xs font-semibold text-slate-600">Free Contact Period Before Lock (Days)</label>
+          <input id="cFreeDays" type="number" min="1" max="3650" step="1" class="w-full border rounded px-3 py-2 text-sm" required />
+        </div>
+      </div>
+      <div>
+        <label class="block max-w-sm space-y-1 text-xs font-semibold text-slate-600">Default contact and location unlock price (KES)
+          <input id="cContactUnlockPrice" type="number" min="1" max="1000000" step="1" class="w-full rounded border px-3 py-2 text-sm" required />
+        </label>
+        <p class="mt-1 text-xs text-slate-500">Each listing can override this default from its admin edit form.</p>
+      </div>
+      <button type="submit" class="bg-emerald-600 text-white px-4 py-2 rounded text-sm font-semibold">Save Pricing & Rules</button>
+    </form>
+
+    <section class="grid grid-cols-1 gap-4">
+      <form onsubmit="createPriorityPlan(event)" class="bg-white p-5 rounded-xl border space-y-3">
+        <h3 class="font-bold">Create Priority Plan</h3>
+        <input id="prName" placeholder="Name (e.g. Featured)" class="w-full border rounded px-3 py-2 text-sm" required />
+        <input id="prPrice" type="number" placeholder="Price (KES)" class="w-full border rounded px-3 py-2 text-sm" required />
+        <input id="prDays" type="number" placeholder="Duration (Days)" class="w-full border rounded px-3 py-2 text-sm" required />
+        <input id="prScore" type="number" placeholder="Priority Score (e.g. 20)" class="w-full border rounded px-3 py-2 text-sm" required />
+        <button type="submit" class="w-full bg-amber-600 text-white py-2 rounded text-sm font-semibold">Save Priority Plan</button>
+      </form>
+    </section>
+
+    <section class="bg-white p-5 rounded-xl border space-y-3">
+      <h2 class="text-lg font-bold">Priority boost plans</h2>
+      <p class="text-sm text-slate-600">House and home posts are free. Priority boost edits are saved to the database.</p>
+      <div id="adminPlansList" class="grid grid-cols-1 gap-3 lg:grid-cols-2"></div>
+    </section>
+
+    <section class="grid grid-cols-1 md:grid-cols-2 gap-4">
+      <div class="bg-white p-5 rounded-xl border space-y-2">
+        <h3 class="font-bold">Users & Linked Numbers</h3>
+        <div id="adminUsersList" class="space-y-2"></div>
+      </div>
+      <div class="bg-white p-5 rounded-xl border space-y-2">
+        <h3 class="font-bold">Payment Records</h3>
+        <div class="grid grid-cols-1 gap-2 sm:grid-cols-3">
+          <label class="text-xs font-semibold">Revenue period
+            <select id="revenuePeriod" onchange="renderAdminPayments()" class="w-full rounded border px-2 py-2 text-sm">
+              <option value="total">Total</option>
+              <option value="day">Specific day</option>
+              <option value="week">Week containing date</option>
+              <option value="month">Month</option>
+              <option value="year">Year</option>
+            </select>
+          </label>
+          <label class="text-xs font-semibold">Choose date
+            <input id="revenueDate" type="date" onchange="renderAdminPayments()" class="w-full rounded border px-2 py-2 text-sm" />
+          </label>
+          <div class="rounded border bg-emerald-50 px-3 py-2 text-xs">
+            <span class="block text-slate-600">Revenue for selected period</span>
+            <strong id="revenueFilteredTotal" class="text-base text-emerald-900">KES 0</strong>
+          </div>
+        </div>
+        <div id="adminPaymentsList" class="space-y-2"></div>
+      </div>
+    </section>
+
+    <section class="bg-white p-5 rounded-xl border space-y-3">
+      <h2 class="text-lg font-bold">Admin Alerts, User Comments & Listing Activity</h2>
+      <p class="text-xs text-slate-600">Listing interactions are recorded for administration and support.</p>
+      <div class="grid grid-cols-1 gap-2 sm:grid-cols-3">
+        <label class="text-xs font-semibold">Activity day
+          <input id="activityDateFilter" type="date" onchange="renderActivityNotifications()" class="w-full rounded border px-2 py-2 text-sm" />
+        </label>
+        <label class="text-xs font-semibold">Building name
+          <input id="activityBuildingFilter" oninput="renderActivityNotifications()" class="w-full rounded border px-2 py-2 text-sm" placeholder="Search building" />
+        </label>
+        <label class="text-xs font-semibold">Owner / agent
+          <input id="activityOwnerFilter" oninput="renderActivityNotifications()" class="w-full rounded border px-2 py-2 text-sm" placeholder="Search name" />
+        </label>
+        <label class="text-xs font-semibold">Sort activity
+          <select id="activitySort" onchange="renderActivityNotifications()" class="w-full rounded border px-2 py-2 text-sm">
+            <option value="recent">Newest first</option>
+            <option value="building">Building name A–Z</option>
+            <option value="owner">Owner / agent A–Z</option>
+          </select>
+        </label>
+      </div>
+      <div class="max-h-[28rem] space-y-2 overflow-y-auto overscroll-contain rounded-lg border p-2">
+        <h3 class="sticky top-0 bg-white py-1 font-semibold">Listing interactions</h3>
+        <div id="adminActivityList" class="space-y-2"></div>
+        <h3 class="sticky top-0 bg-white py-1 font-semibold">Admin alerts & user comments</h3>
+        <div id="adminAlertsList" class="space-y-2"></div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="mx-auto mt-8 w-full max-w-7xl border-t border-slate-800 px-4 py-4 text-sm text-slate-300">
+    <div class="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+      <span>© <span id="currentYear"></span> Lodora House Hunters and Homes. All rights reserved.</span>
+      <a href="https://stackcrafts.com" target="_blank" rel="noopener noreferrer" class="font-semibold text-amber-300 underline">Powered by Stackcrafts Studio</a>
+    </div>
+  </footer>
+
+  <script>
+    const API_URL = 'https://nyumbabackedd.onrender.com';
+    const ADMIN_PROPERTY_TYPES = [
+      'Single Room', 'Bedsitter', 'Studio', '1 Bedroom', '2 Bedroom',
+      '3 Bedroom', 'Apartment', 'House', 'Lodging', 'Cottage', 'Restaurant', 'Students Hostel',
+    ];
+    let adminToken = sessionStorage.getItem('hh_admin_token') || '';
+    let adminProperties = [];
+    let adminPayments = [];
+    let adminActivityNotifications = [];
+    let adminPriorityPlans = [];
+    document.getElementById('currentYear').textContent = new Date().getFullYear();
+
+    function displayPropertyTypes(property) {
+      try {
+        const types = JSON.parse(property.property_types_json || '[]');
+        if (Array.isArray(types) && types.length) return types.join(', ');
+      } catch {
+        // Fall back to the legacy single property type.
+      }
+      return property.property_type || 'Property';
+    }
+
+    async function runWithButtonFeedback(btn, fn, busyLabel = 'Working...', doneLabel = null) {
+      if (!btn) return fn();
+      const origText = btn.textContent;
+      btn.disabled = true;
+      btn.textContent = busyLabel;
+      try {
+        return await fn();
+      } catch (error) {
+        adminBanner(error.message || 'The request failed. Please try again.');
+        return null;
+      } finally {
+        btn.disabled = false;
+        btn.textContent = doneLabel || origText;
+        if (doneLabel) {
+          setTimeout(() => { btn.textContent = origText; }, 1200);
+        }
+      }
+    }
+
+    window.togglePassVisibility = (inputId, btn) => {
+      const inp = document.getElementById(inputId);
+      if (!inp) return;
+      const show = inp.type === 'password';
+      inp.type = show ? 'text' : 'password';
+      if (btn) btn.textContent = show ? 'Hide' : 'View';
+    };
+
+    function adminHeaders(extra = {}) {
+      return {
+        ...extra,
+        ...(adminToken ? { Authorization: `Bearer ${adminToken}` } : {}),
+      };
+    }
+
+    async function adminRequest(url, options = {}) {
+      let response;
+      try {
+        response = await fetch(url, {
+          ...options,
+          headers: adminHeaders(options.headers || {}),
+        });
+      } catch {
+        throw new Error(`Could not connect to ${API_URL}. Check that the backend is running and this device can reach it.`);
+      }
+
+      let data;
+      try {
+        data = await response.json();
+      } catch {
+        throw new Error(`The server returned an invalid response (${response.status}).`);
+      }
+      if (!response.ok || !data.success) {
+        if (response.status === 401 || response.status === 403) {
+          adminToken = '';
+          sessionStorage.removeItem('hh_admin_token');
+          checkAccess();
+        }
+        throw new Error(data.message || `Request failed (${response.status}).`);
+      }
+      return data;
+    }
+
+    function adminBanner(msg) {
+      document.getElementById('adminBannerMsg').textContent = msg;
+      document.getElementById('adminBannerWrap').classList.remove('hidden');
+    }
+
+    function escapeHtml(value) {
+      return String(value ?? '').replace(/[&<>"']/g, (char) => ({
+        '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;',
+      })[char]);
+    }
+
+    function checkAccess() {
+      const unlocked = Boolean(adminToken);
+      document.getElementById('adminLockedBox').classList.toggle('hidden', unlocked);
+      document.getElementById('adminDashboard').classList.toggle('hidden', !unlocked);
+      document.getElementById('adminLockBtn').classList.toggle('hidden', !unlocked);
+      document.getElementById('adminStatusLabel').textContent = unlocked ? 'Admin Unlocked' : 'Locked';
+      if (unlocked) loadOverview().catch((error) => adminBanner(error.message || 'Could not load the admin dashboard.'));
+    }
+
+    window.unlockWithPasscode = async (e) => {
+      e.preventDefault();
+      await runWithButtonFeedback(e.submitter, async () => {
+        const passcode = document.getElementById('adminPasscodeInput').value.trim();
+        let res;
+        try {
+          res = await fetch(`${API_URL}/api/auth/admin-passcode`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ passcode }),
+          });
+        } catch {
+          throw new Error(`Could not connect to ${API_URL}. Check that the backend is running and this device can reach it.`);
+        }
+        let data;
+        try {
+          data = await res.json();
+        } catch {
+          throw new Error(`The API at ${API_URL} returned an invalid response.`);
+        }
+        if (!res.ok || !data.success) throw new Error(data.message || 'Invalid admin passcode');
+        adminToken = data.data.token;
+        sessionStorage.setItem('hh_admin_token', adminToken);
+        checkAccess();
+      }, 'Checking...', 'Unlocked');
+    };
+
+    window.lockAdmin = () => {
+      adminToken = '';
+      sessionStorage.removeItem('hh_admin_token');
+      checkAccess();
+    };
+
+    async function loadOverview() {
+      const data = await adminRequest(`${API_URL}/api/admin/overview`);
+
+      const { stats, properties, priorityPlans, users, payments, reports, alerts, activityNotifications, config } = data.data;
+      adminPayments = payments || [];
+      adminActivityNotifications = activityNotifications || [];
+      adminPriorityPlans = priorityPlans || [];
+      if (!document.getElementById('revenueDate').value) {
+        document.getElementById('revenueDate').value = new Date().toLocaleDateString('en-CA');
+      }
+      if (!document.getElementById('activityDateFilter').value) {
+        document.getElementById('activityDateFilter').value = new Date().toLocaleDateString('en-CA');
+      }
+      document.getElementById('statsCards').innerHTML = `
+        <div class="bg-white p-3 rounded-xl border"><div class="text-xs text-slate-500">Pending Approval</div><div class="text-xl font-bold text-amber-600">${stats.pendingApproval}</div></div>
+        <div class="bg-white p-3 rounded-xl border"><div class="text-xs text-slate-500">Live Houses</div><div class="text-xl font-bold text-emerald-600">${stats.liveProperties}</div></div>
+        <div class="bg-white p-3 rounded-xl border"><div class="text-xs text-slate-500">Total Houses</div><div class="text-xl font-bold">${stats.totalProperties}</div></div>
+        <div class="bg-white p-3 rounded-xl border"><div class="text-xs text-slate-500">Total Users</div><div class="text-xl font-bold">${stats.totalUsers}</div></div>
+        <div class="bg-white p-3 rounded-xl border"><div class="text-xs text-slate-500">Open Reports</div><div class="text-xl font-bold text-red-600">${stats.openReports}</div></div>
+        <div class="bg-white p-3 rounded-xl border"><div class="text-xs text-slate-500">Revenue (KES)</div><div class="text-xl font-bold">${Number(stats.revenue).toLocaleString()}</div></div>
+      `;
+
+      document.getElementById('adminAlertsList').innerHTML = (alerts || []).map((a) => `
+        <div class="border rounded-lg p-2.5 text-xs bg-amber-50/50">
+          <strong>${escapeHtml(a.alert_type === 'SUSPENSION_REVIEW' ? 'Account suspension review' : 'User comment')}</strong> ·
+          <strong>${escapeHtml(a.sender_name || 'Visitor')}</strong> ${a.sender_email ? `(${escapeHtml(a.sender_email)})` : ''}:
+          ${escapeHtml(a.message)} <span class="text-slate-500">${escapeHtml(a.created_at)}</span>
+        </div>
+      `).join('') || `<div class="text-xs text-slate-500">No alerts/comments yet.</div>`;
+
+      document.getElementById('adminReportsList').innerHTML = (reports || []).map((r) => {
+        const property = (properties || []).find((p) => p.id === r.property_id);
+        const photos = JSON.parse(property?.images_json || '[]');
+        return `
+        <details class="border rounded-lg p-3 text-sm">
+          <summary class="cursor-pointer font-semibold">${r.property_title || r.property_id} — ${r.reason} · ${r.status}</summary>
+          <div class="mt-3 space-y-2">
+            <p><strong>Report details:</strong> ${r.details || 'No extra details'}</p>
+            ${property ? `<p><strong>Listing:</strong> ${property.title} (${displayPropertyTypes(property)}) · KES ${Number(property.min_rent || property.monthly_rent || 0).toLocaleString()} / ${(property.rent_period || 'MONTH').toLowerCase()} · ${[property.town, property.county, property.estate].filter(Boolean).join(', ')}</p>
+            <p><strong>Owner:</strong> ${property.owner_name} · ${property.contact_phone || '-'} · <strong>Status:</strong> ${property.approval_status} / ${property.availability_status}</p>
+            <p><strong>Details:</strong> ${property.bedrooms || 0} bedroom(s), ${property.bathrooms || 1} bathroom(s) · Deposit ${Number(property.deposit || 0).toLocaleString()} KES · ${property.furnished_status || 'UNFURNISHED'} · Suitable for: ${property.target_tenants_desc || 'Not specified'}</p>
+            <p><strong>Landmark:</strong> ${property.pin_label || 'Not provided'}</p>
+            <p><strong>Description:</strong> ${property.description || 'No description'}</p>
+            <div class="flex flex-wrap gap-2">${photos.map((src) => `<img src="${src}" alt="Reported listing photo" class="h-24 w-32 rounded object-cover" />`).join('')}</div>` : '<p>The reported listing has been removed.</p>'}
+            <div class="flex flex-wrap gap-2">
+              <button type="button" onclick="decideReport('${r.id}', 'accept_remove', this)" class="rounded bg-red-600 px-3 py-2 text-sm font-semibold text-white">Accept report & remove post</button>
+              <button type="button" onclick="decideReport('${r.id}', 'reject_retain', this)" class="rounded bg-emerald-600 px-3 py-2 text-sm font-semibold text-white">Reject report & retain post</button>
+            </div>
+          </div>
+        </details>`;
+      }).join('') || `<div class="text-sm text-slate-500">No reports filed.</div>`;
+
+      adminProperties = properties || [];
+      renderAdminProperties();
+      renderAdminPlans([], priorityPlans || []);
+
+      document.getElementById('cAddPhotoPrice').value = config.add_photo_price || 30;
+      document.getElementById('cFreePosts').value = config.free_posts_allowed || 5;
+      document.getElementById('cFreeDays').value = config.free_post_duration_days || 14;
+      document.getElementById('cContactUnlockPrice').value = config.default_contact_unlock_price || 20;
+
+      document.getElementById('adminUsersList').innerHTML = (users || []).map((u) => `
+        <div class="border rounded-lg p-2.5 flex justify-between items-center text-xs gap-2">
+          <div>
+            <strong>${u.full_name}</strong> (${u.email}) — <strong>${u.phone || '-'}</strong>
+            <div class="text-slate-500">Call: ${u.call_phone || '-'} • WA: ${u.whatsapp_phone || '-'}</div>
+          </div>
+          <div class="flex shrink-0 gap-1.5">
+            <button type="button" onclick="toggleUserSuspend('${u.id}', ${u.is_suspended ? 0 : 1}, this)" class="px-2.5 py-1 rounded border font-semibold">
+              ${u.is_suspended ? 'Activate' : 'Suspend'}
+            </button>
+          </div>
+        </div>
+      `).join('');
+
+      renderAdminPayments();
+      renderActivityNotifications();
+    }
+
+    window.renderAdminPayments = () => {
+      const period = document.getElementById('revenuePeriod').value;
+      const dateValue = document.getElementById('revenueDate').value;
+      const anchor = dateValue ? new Date(`${dateValue}T00:00:00`) : new Date();
+      const start = new Date(anchor);
+      const end = new Date(anchor);
+      if (period === 'day') {
+        end.setDate(end.getDate() + 1);
+      } else if (period === 'week') {
+        start.setDate(start.getDate() - ((start.getDay() + 6) % 7));
+        end.setTime(start.getTime());
+        end.setDate(end.getDate() + 7);
+      } else if (period === 'month') {
+        start.setDate(1);
+        end.setFullYear(start.getFullYear(), start.getMonth() + 1, 1);
+      } else if (period === 'year') {
+        start.setMonth(0, 1);
+        end.setFullYear(start.getFullYear() + 1, 0, 1);
+      }
+      const filtered = adminPayments.filter((payment) => {
+        if (period === 'total') return true;
+        const createdAt = new Date(payment.created_at.replace(' ', 'T') + (payment.created_at.endsWith('Z') ? '' : 'Z'));
+        return createdAt >= start && createdAt < end;
+      });
+      const revenue = filtered.filter((payment) => payment.status === 'SUCCESSFUL')
+        .reduce((total, payment) => total + Number(payment.amount || 0), 0);
+      document.getElementById('revenueFilteredTotal').textContent = `KES ${revenue.toLocaleString()}`;
+      document.getElementById('adminPaymentsList').innerHTML = filtered.map((payment) => `
+        <div class="grid grid-cols-1 gap-1 rounded border p-2 text-xs sm:grid-cols-[1fr_auto]">
+          <div>
+            <strong>${escapeHtml(payment.account_name || 'Account')}</strong> · ${escapeHtml(payment.phone_number || '-')}
+            <span class="block text-slate-600">${escapeHtml(payment.payment_reason || payment.purpose)} · ${escapeHtml(payment.property_title || payment.property_id || '')}</span>
+            <span class="block text-slate-500">Transaction ID: LOD-${escapeHtml(String(payment.id || '').replaceAll('-', '').slice(0, 24))}</span>
+            ${payment.mpesa_receipt ? `<span class="block text-emerald-800">M-Pesa token/receipt: ${escapeHtml(payment.mpesa_receipt)}</span>` : ''}
+            <span class="block text-slate-500">${escapeHtml(payment.created_at)}</span>
+          </div>
+          <div class="sm:text-right"><strong>KES ${Number(payment.amount || 0).toLocaleString()}</strong><br />${escapeHtml(payment.status)}</div>
+        </div>
+      `).join('') || `<div class="text-xs text-slate-500">No payments in the selected period.</div>`;
+    };
+
+    window.renderActivityNotifications = () => {
+      const day = document.getElementById('activityDateFilter').value;
+      const building = document.getElementById('activityBuildingFilter').value.trim().toLowerCase();
+      const owner = document.getElementById('activityOwnerFilter').value.trim().toLowerCase();
+      const sort = document.getElementById('activitySort').value;
+      const filtered = adminActivityNotifications.filter((event) =>
+        (!day || String(event.created_at).slice(0, 10) === day)
+        && (!building || String(event.property_title).toLowerCase().includes(building))
+        && (!owner || String(event.owner_name).toLowerCase().includes(owner)))
+        .sort((left, right) => sort === 'building'
+          ? String(left.property_title).localeCompare(String(right.property_title))
+          : sort === 'owner'
+            ? String(left.owner_name).localeCompare(String(right.owner_name))
+            : String(right.created_at).localeCompare(String(left.created_at)));
+      document.getElementById('adminActivityList').innerHTML = filtered.map((event) => `
+        <div class="rounded-lg border border-blue-200 bg-blue-50/50 p-2.5 text-xs">
+          <strong>${escapeHtml(event.activity_type.replace('_', ' '))}</strong> ·
+          Building: <strong>${escapeHtml(event.property_title)}</strong> ·
+          Owner/agent: <strong>${escapeHtml(event.owner_name)}</strong> ·
+          Visitor: ${escapeHtml(event.visitor_name || 'Visitor')} · Phone: ${escapeHtml(event.visitor_phone || 'Not provided')}
+          <span class="block text-slate-500">${escapeHtml(event.created_at)}</span>
+        </div>
+      `).join('') || '<div class="text-xs text-slate-500">No listing activity matches these filters.</div>';
+    };
+
+    window.renderAdminProperties = () => {
+      const filter = document.getElementById('adminPropertyFilter')?.value || 'ALL';
+      const search = (document.getElementById('adminPropertySearch')?.value || '').trim().toLocaleLowerCase();
+      const matches = adminProperties.filter((p) => {
+        const expired = new Date(p.expires_at).getTime() <= Date.now() || p.availability_status === 'EXPIRED';
+        const matchesFilter = filter === 'ALL'
+          || (filter === 'CONTACTS_LOCKED' && (expired || Boolean(p.contact_hidden)))
+          || (filter === 'PAUSED' && p.availability_status === 'PAUSED')
+          || (filter !== 'CONTACTS_LOCKED' && filter !== 'PAUSED' && p.approval_status === filter);
+        const searchableValues = [
+          p.title, p.property_type, p.property_types_json, p.owner_name,
+          p.town, p.county, p.estate, p.pin_label, p.contact_phone, p.contact_whatsapp,
+        ];
+        const searchableText = searchableValues.map((value) => String(value || '')).join(' ').toLocaleLowerCase();
+        const compactSearch = search.replace(/[\s()+-]/g, '');
+        const compactSearchableText = searchableText.replace(/[\s()+-]/g, '');
+        const matchesSearch = !search || searchableText.includes(search)
+          || compactSearchableText.includes(compactSearch);
+        return matchesFilter && matchesSearch;
+      });
+      document.getElementById('adminPropsList').innerHTML = matches.map((p) => {
+        const photos = JSON.parse(p.images_json || '[]');
+        let propertyTypes = [];
+        let typePricing = {};
+        try {
+          propertyTypes = JSON.parse(p.property_types_json || '[]');
+        } catch {
+          propertyTypes = [];
+        }
+        try {
+          typePricing = JSON.parse(p.type_pricing_json || '{}');
+        } catch {
+          typePricing = {};
+        }
+        if (!Array.isArray(propertyTypes) || !propertyTypes.length) propertyTypes = [p.property_type];
+        if (!typePricing || typeof typePricing !== 'object' || Array.isArray(typePricing)) typePricing = {};
+        const editorTypes = [...new Set([...ADMIN_PROPERTY_TYPES, ...propertyTypes])];
+        const expired = new Date(p.expires_at).getTime() <= Date.now();
+        const contactsLocked = expired || Boolean(p.contact_hidden);
+        const priorityRemaining = p.priority_expires_at && new Date(p.priority_expires_at).getTime() > Date.now()
+          ? Math.ceil((new Date(p.priority_expires_at).getTime() - Date.now()) / 86400000)
+          : 0;
+        const pricingRows = editorTypes.map((type) => {
+          const rate = typePricing[type] || {};
+          const period = rate.rent_period || p.rent_period || 'MONTH';
+          const days = Number(rate.rent_period_days || 1);
+          const visiblePeriod = period === 'DAY' && days === 7 ? 'WEEK' : period;
+          const price = Number(rate.price ?? p.min_rent ?? p.monthly_rent ?? 0);
+          const availability = rate.availability_status || p.availability_status || 'AVAILABLE';
+          const selected = propertyTypes.includes(type);
+          return `<div data-admin-rent-row="${escapeHtml(type)}" class="grid grid-cols-2 gap-2 rounded border bg-white p-2 ${selected ? '' : 'hidden'}">
+            <strong class="col-span-2 text-xs">${escapeHtml(type)}</strong>
+            <input data-admin-rent-price="${escapeHtml(type)}" type="number" min="1" step="1" value="${price || ''}" placeholder="Price (KES)" aria-label="${escapeHtml(type)} price" class="min-w-0 rounded border px-2 py-1.5" ${selected ? 'required' : ''} />
+            <select data-admin-rent-period="${escapeHtml(type)}" onchange="toggleAdminRentDays(this)" aria-label="${escapeHtml(type)} charging period" class="min-w-0 rounded border px-2 py-1.5">
+              <option value="NIGHT" ${period === 'NIGHT' ? 'selected' : ''}>Per night</option>
+              <option value="DAY" ${visiblePeriod === 'DAY' ? 'selected' : ''}>Per day(s)</option>
+              <option value="WEEK" ${visiblePeriod === 'WEEK' ? 'selected' : ''}>Per week</option>
+              <option value="MONTH" ${period === 'MONTH' ? 'selected' : ''}>Per month</option>
+              <option value="YEAR" ${period === 'YEAR' ? 'selected' : ''}>Per year</option>
+            </select>
+            <select data-admin-rent-availability="${escapeHtml(type)}" aria-label="${escapeHtml(type)} availability" class="col-span-2 min-w-0 rounded border px-2 py-1.5">
+              <option value="AVAILABLE" ${availability === 'AVAILABLE' ? 'selected' : ''}>Available</option>
+              <option value="OCCUPIED" ${availability === 'OCCUPIED' ? 'selected' : ''}>Occupied</option>
+            </select>
+            <label data-admin-rent-days-row class="col-span-2 flex items-center gap-2 text-xs ${selected && period === 'DAY' ? '' : 'hidden'}">
+              Price covers every
+              <input data-admin-rent-days="${escapeHtml(type)}" type="number" min="1" max="365" value="${days}" class="w-20 rounded border px-2 py-1" />
+              day(s)
+            </label>
+          </div>`;
+        }).join('');
+        const priceSummary = propertyTypes.map((type) => {
+          const rate = typePricing[type] || {};
+          const period = rate.rent_period || p.rent_period || 'MONTH';
+          const days = Number(rate.rent_period_days || 1);
+          const availability = (rate.availability_status || p.availability_status) === 'OCCUPIED' ? 'Occupied' : 'Available';
+          const periodLabel = period === 'DAY'
+            ? (days === 7 ? 'per week' : days > 1 ? `every ${days} days` : 'per day')
+            : `per ${({ NIGHT: 'night', MONTH: 'month', YEAR: 'year' }[period] || 'month')}`;
+          return `${type}: KES ${Number(rate.price ?? p.min_rent ?? p.monthly_rent ?? 0).toLocaleString()} ${periodLabel} (${availability})`;
+        }).join(' · ');
+        return `
+        <details class="border rounded-lg p-3 text-sm">
+          <summary class="cursor-pointer">
+            <strong>${escapeHtml(p.title)}</strong> (${escapeHtml(displayPropertyTypes(p))}) — ${escapeHtml(priceSummary)}
+            <span class="block text-slate-600">Owner: ${p.owner_name} · ${[p.town, p.county].filter(Boolean).join(', ')} · ${p.approval_status} / ${p.availability_status} / ${contactsLocked ? 'CONTACTS LOCKED' : 'CONTACTS FREE'}</span>
+          </summary>
+          <div class="mt-3 space-y-2">
+            <p><strong>Owner contact:</strong> ${p.contact_phone || '-'} · ${p.contact_whatsapp || '-'}</p>
+            <p><strong>Location:</strong> ${[p.town, p.county, p.estate, p.pin_label].filter(Boolean).join(', ') || 'Not provided'}</p>
+            <p><strong>Free contact access until:</strong> ${new Date(p.expires_at).toLocaleString()}</p>
+            <p><strong>Details:</strong> ${p.bedrooms || 0} bedroom(s), ${p.bathrooms || 1} bathroom(s) · Deposit ${Number(p.deposit || 0).toLocaleString()} KES · ${p.furnished_status || 'UNFURNISHED'} · Suitable for: ${p.target_tenants_desc || 'Not specified'}</p>
+            <p><strong>Priority:</strong> ${priorityRemaining ? `Sponsored · ${escapeHtml(p.priority_label || 'Priority')} · ${priorityRemaining} day(s) remaining` : 'Not prioritized'} · Score ${p.priority_score || 1}</p>
+            <p><strong>Exact coordinates:</strong> Latitude ${p.pin_lat ?? 'Not set'} · Longitude ${p.pin_lng ?? 'Not set'}</p>
+            <p><strong>Description:</strong> ${p.description || 'No description'}</p>
+            <div class="flex flex-wrap gap-2">${photos.map((src) => `<img src="${src}" alt="Listing photo" class="h-24 w-32 rounded object-cover" />`).join('')}</div>
+            <form id="admin-edit-form-${p.id}" onsubmit="saveAdminProperty(event, '${p.id}')" class="mt-4 grid grid-cols-1 gap-2 rounded-lg border bg-slate-50 p-3 md:grid-cols-3">
+              <h3 class="font-bold md:col-span-3">Edit listing details</h3>
+              <input data-field="title" value="${escapeHtml(p.title)}" placeholder="Building / listing name" class="rounded border px-2 py-1.5" required />
+              <input data-field="owner_name" value="${escapeHtml(p.owner_name)}" placeholder="Owner name" class="rounded border px-2 py-1.5" />
+              <fieldset class="rounded border bg-white p-2 md:col-span-3">
+                <legend class="px-1 font-semibold">Property types</legend>
+                <div class="grid grid-cols-2 gap-2 sm:grid-cols-3">${editorTypes.map((type) => `<label class="flex items-center gap-1"><input type="checkbox" name="adminPropertyType-${p.id}" value="${escapeHtml(type)}" onchange="toggleAdminPricingRows('${p.id}')" ${propertyTypes.includes(type) ? 'checked' : ''} /> ${escapeHtml(type)}</label>`).join('')}</div>
+              </fieldset>
+              <fieldset class="space-y-2 rounded border bg-slate-50 p-2 md:col-span-3">
+                <legend class="px-1 font-semibold">Price and charging period for each selected type</legend>
+                <div class="grid grid-cols-1 gap-2 sm:grid-cols-2">${pricingRows}</div>
+              </fieldset>
+              <input data-field="county" value="${escapeHtml(p.county)}" placeholder="County" class="rounded border px-2 py-1.5" />
+              <input data-field="town" value="${escapeHtml(p.town)}" placeholder="Town" class="rounded border px-2 py-1.5" />
+              <input data-field="estate" value="${escapeHtml(p.estate)}" placeholder="Estate / area" class="rounded border px-2 py-1.5" />
+              <input data-field="pin_lat" type="number" step="any" value="${p.pin_lat ?? ''}" placeholder="Latitude" class="rounded border px-2 py-1.5" />
+              <input data-field="pin_lng" type="number" step="any" value="${p.pin_lng ?? ''}" placeholder="Longitude" class="rounded border px-2 py-1.5" />
+              <input data-field="pin_label" value="${escapeHtml(p.pin_label)}" placeholder="Location landmark" class="rounded border px-2 py-1.5" />
+              <input data-field="contact_phone" value="${escapeHtml(p.contact_phone)}" placeholder="Contact phone" class="rounded border px-2 py-1.5" />
+              <input data-field="contact_whatsapp" value="${escapeHtml(p.contact_whatsapp)}" placeholder="WhatsApp number" class="rounded border px-2 py-1.5" />
+              <label class="flex items-center gap-2 rounded border bg-white px-2 py-1.5 text-sm md:col-span-3">
+                <input data-field="contact_hidden" type="checkbox" ${p.contact_hidden ? 'checked' : ''} />
+                Hide Call and WhatsApp contacts for this listing
+              </label>
+              <label class="space-y-1 text-xs font-semibold">Listing-specific contact unlock price (KES)
+                <input data-field="contact_unlock_price" type="number" min="1" max="1000000" step="1" value="${p.contact_unlock_price ?? ''}" placeholder="Use default price" class="w-full rounded border px-2 py-1.5 font-normal" />
+                <span class="block font-normal text-slate-500">Leave blank to use the system default.</span>
+              </label>
+              <input data-field="deposit" type="number" min="0" value="${Number(p.deposit || 0)}" placeholder="Deposit (KES)" class="rounded border px-2 py-1.5" />
+              <input data-field="bedrooms" type="number" min="0" value="${Number(p.bedrooms || 0)}" placeholder="Bedrooms" class="rounded border px-2 py-1.5" />
+              <input data-field="bathrooms" type="number" min="0" value="${Number(p.bathrooms || 0)}" placeholder="Bathrooms" class="rounded border px-2 py-1.5" />
+              <select data-field="furnished_status" class="rounded border px-2 py-1.5">
+                <option value="UNFURNISHED" ${(p.furnished_status || 'UNFURNISHED') === 'UNFURNISHED' ? 'selected' : ''}>Unfurnished</option>
+                <option value="FURNISHED" ${p.furnished_status === 'FURNISHED' ? 'selected' : ''}>Furnished</option>
+              </select>
+              <select data-field="availability_status" class="rounded border px-2 py-1.5">
+                <option value="AVAILABLE" ${p.availability_status === 'AVAILABLE' ? 'selected' : ''}>Available</option>
+                <option value="OCCUPIED" ${p.availability_status === 'OCCUPIED' ? 'selected' : ''}>Occupied</option>
+                <option value="PAUSED" ${p.availability_status === 'PAUSED' ? 'selected' : ''}>Paused</option>
+                <option value="PENDING_APPROVAL" ${p.availability_status === 'PENDING_APPROVAL' ? 'selected' : ''}>Pending approval</option>
+              </select>
+              <input data-field="target_tenants_desc" value="${escapeHtml(p.target_tenants_desc)}" placeholder="Suitable for" class="rounded border px-2 py-1.5 md:col-span-3" />
+              <textarea data-field="description" rows="2" placeholder="Description" class="rounded border px-2 py-1.5 md:col-span-3">${escapeHtml(p.description)}</textarea>
+              <button type="submit" class="rounded bg-emerald-700 px-3 py-2 font-semibold text-white md:col-span-3">Save listing edits</button>
+            </form>
+            <div class="flex flex-wrap gap-2">
+              ${p.rejection_reason ? `<p class="w-full rounded border border-red-200 bg-red-50 p-2 text-sm text-red-800"><strong>Rejection reason:</strong> ${escapeHtml(p.rejection_reason)}</p>` : ''}
+              ${p.approval_status === 'PENDING_APPROVAL' ? `
+                <button type="button" onclick="actProp('${p.id}', 'approve', this)" class="rounded bg-emerald-600 px-3 py-2 text-sm font-semibold text-white">Approve</button>
+                <button type="button" onclick="actProp('${p.id}', 'reject', this)" class="rounded bg-amber-600 px-3 py-2 text-sm font-semibold text-white">Reject</button>
+              ` : ''}
+              <button type="button" onclick="actProp('${p.id}', 'pause', this)" class="rounded border px-3 py-2 text-sm font-semibold">Pause</button>
+              ${p.availability_status === 'PAUSED' ? `<button type="button" onclick="actProp('${p.id}', 'restore', this)" class="rounded bg-blue-700 px-3 py-2 text-sm font-semibold text-white">Restore paused listing</button>` : ''}
+              <button type="button" onclick="extendProp('${p.id}', this)" class="rounded border px-3 py-2 text-sm font-semibold">Extend free contact period</button>
+              <button type="button" onclick="giftProp('${p.id}', this)" class="rounded border border-emerald-400 px-3 py-2 text-sm font-semibold text-emerald-800">Gift free contact days</button>
+              <label class="flex items-center gap-2 text-xs font-semibold">Priority plan
+                <select id="admin-priority-plan-${p.id}" class="rounded border px-2 py-2">
+                  <option value="">Choose plan…</option>
+                  ${adminPriorityPlans.filter((plan) => plan.is_active).map((plan) => `<option value="${escapeHtml(plan.id)}">${escapeHtml(plan.name)} · KES ${Number(plan.price).toLocaleString()} · ${Number(plan.duration_days)} days</option>`).join('')}
+                </select>
+              </label>
+              <button type="button" onclick="prioritizeProp('${p.id}', this)" class="rounded bg-amber-500 px-3 py-2 text-sm font-semibold text-slate-950">Apply priority plan</button>
+              <button type="button" onclick="delProp('${p.id}', this)" class="rounded bg-red-600 px-3 py-2 text-sm font-semibold text-white">Delete</button>
+            </div>
+          </div>
+        </details>`;
+      }).join('') || `<div class="text-sm text-slate-500">No listings match this filter.</div>`;
+    };
+
+    window.renderAdminPlans = (plans, priorityPlans) => {
+      const renderPlan = (plan, kind) => {
+        const isPriority = kind === 'priority';
+        const prefix = `${kind}-${plan.id}`;
+        return `
+          <article id="plan-${prefix}" class="space-y-2 rounded-lg border p-3">
+            <h3 class="font-bold">${escapeHtml(plan.name)} · ${isPriority ? 'Priority boost' : 'Post plan'} ${plan.is_active ? '' : '· Inactive'}</h3>
+            <input data-field="name" value="${escapeHtml(plan.name)}" aria-label="Plan name" class="w-full rounded border px-3 py-2 text-base" />
+            <textarea data-field="description" rows="2" aria-label="Plan description" class="w-full rounded border px-3 py-2 text-base" placeholder="Description">${escapeHtml(plan.description)}</textarea>
+            <div class="grid grid-cols-2 gap-2 sm:grid-cols-4">
+              <input data-field="price" type="number" min="0" step="0.01" value="${Number(plan.price)}" aria-label="Price in KES" class="min-w-0 rounded border px-3 py-2 text-base" />
+              ${isPriority
+                ? `<input data-field="priority_level" type="number" min="0" step="1" value="${Number(plan.priority_level)}" aria-label="Priority score" class="min-w-0 rounded border px-3 py-2 text-base" />`
+                : `<input data-field="posts_allowed" type="number" min="1" step="1" value="${Number(plan.posts_allowed)}" aria-label="Posts allowed" class="min-w-0 rounded border px-3 py-2 text-base" />`}
+              <input data-field="duration_days" type="number" min="1" step="1" value="${Number(plan.duration_days)}" aria-label="Duration in days" class="min-w-0 rounded border px-3 py-2 text-base" />
+              <label class="flex items-center gap-2 text-sm"><input data-field="is_active" type="checkbox" ${plan.is_active ? 'checked' : ''} /> Active</label>
+            </div>
+            <div class="flex flex-wrap gap-2">
+              <button type="button" onclick="saveAdminPlan('${kind}', '${plan.id}', this)" class="rounded bg-emerald-700 px-3 py-2 text-sm font-semibold text-white">Save changes</button>
+              <button type="button" onclick="deactivateAdminPlan('${kind}', '${plan.id}', this)" class="rounded border border-red-300 px-3 py-2 text-sm font-semibold text-red-700">Delete / deactivate</button>
+            </div>
+          </article>`;
+      };
+      document.getElementById('adminPlansList').innerHTML =
+        priorityPlans.map((plan) => renderPlan(plan, 'priority')).join('')
+        || '<p class="text-sm text-slate-500">No priority plans configured.</p>';
+    };
+
+    window.saveAdminPlan = async (kind, id, btn) => {
+      await runWithButtonFeedback(btn, async () => {
+        const card = document.getElementById(`plan-${kind}-${id}`);
+        const value = (field) => card.querySelector(`[data-field="${field}"]`);
+        const payload = {
+          name: value('name').value.trim(),
+          description: value('description').value.trim(),
+          price: Number(value('price').value),
+          duration_days: Number(value('duration_days').value),
+          priority_level: kind === 'priority' ? Number(value('priority_level').value) : 1,
+          is_active: value('is_active').checked ? 1 : 0,
+        };
+        if (kind === 'post') payload.posts_allowed = Number(value('posts_allowed').value);
+        const data = await adminRequest(`${API_URL}/api/admin/${kind === 'post' ? 'plans' : 'priority-plans'}/${id}`, {
+          method: 'PUT',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload),
+        });
+        adminBanner(data.message);
+        await loadOverview();
+      }, 'Saving...', 'Saved');
+    };
+
+    window.deactivateAdminPlan = async (kind, id, btn) => {
+      if (!confirm('Deactivate this plan? Existing payment records will be kept.')) return;
+      await runWithButtonFeedback(btn, async () => {
+        const data = await adminRequest(`${API_URL}/api/admin/${kind === 'post' ? 'plans' : 'priority-plans'}/${id}`, { method: 'DELETE' });
+        adminBanner(data.message);
+        await loadOverview();
+      }, 'Deleting...', 'Deleted');
+    };
+
+    window.extendProp = async (id, btn) => {
+      const days = Number(prompt('How many days should be added?', '30'));
+      if (!Number.isInteger(days) || days < 1 || days > 3650) {
+        adminBanner('Enter a whole number between 1 and 3650.');
+        return;
+      }
+      await runWithButtonFeedback(btn, async () => {
+        const data = await adminRequest(`${API_URL}/api/admin/properties/${id}/extend`, {
+          method: 'PATCH',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ days }),
+        });
+        adminBanner(data.message);
+        await loadOverview();
+      }, 'Extending...', 'Extended');
+    };
+
+    window.giftProp = async (id, btn) => {
+      const input = prompt('How many additional days should be gifted to this listing? (1–3650)', '30');
+      if (input === null) return;
+      const days = Number(input);
+      if (!Number.isInteger(days) || days < 1 || days > 3650) {
+        adminBanner('Enter a whole number of gifted days between 1 and 3650.');
+        return;
+      }
+      await runWithButtonFeedback(btn, async () => {
+        const data = await adminRequest(`${API_URL}/api/admin/properties/${id}/gift`, {
+          method: 'PATCH',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ days }),
+        });
+        adminBanner(data.message);
+        await loadOverview();
+      }, 'Gifting...', 'Gifted');
+    };
+
+    window.prioritizeProp = async (id, btn) => {
+      const priority_plan_id = document.getElementById(`admin-priority-plan-${id}`).value;
+      if (!priority_plan_id) return adminBanner('Choose a priority plan before applying it.');
+      await runWithButtonFeedback(btn, async () => {
+        const data = await adminRequest(`${API_URL}/api/admin/properties/${id}/priority`, {
+          method: 'PATCH',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ priority_plan_id }),
+        });
+        adminBanner(data.message);
+        await loadOverview();
+      }, 'Prioritizing...', 'Prioritized');
+    };
+
+    window.toggleAdminRentDays = (select) => {
+      const row = select.closest('[data-admin-rent-row]');
+      const daysRow = row.querySelector('[data-admin-rent-days-row]');
+      daysRow.classList.toggle('hidden', select.value !== 'DAY' || row.classList.contains('hidden'));
+    };
+
+    window.toggleAdminPricingRows = (id) => {
+      const form = document.getElementById(`admin-edit-form-${id}`);
+      if (!form) return;
+      const selectedTypes = new Set(Array.from(form.querySelectorAll(`input[name="adminPropertyType-${id}"]:checked`))
+        .map((input) => input.value));
+      form.querySelectorAll('[data-admin-rent-row]').forEach((row) => {
+        const selected = selectedTypes.has(row.dataset.adminRentRow);
+        row.classList.toggle('hidden', !selected);
+        row.querySelector('[data-admin-rent-price]').required = selected;
+        const periodSelect = row.querySelector('[data-admin-rent-period]');
+        row.querySelector('[data-admin-rent-days-row]').classList.toggle('hidden', !selected || periodSelect.value !== 'DAY');
+      });
+    };
+
+    window.saveAdminProperty = async (event, id) => {
+      event.preventDefault();
+      const form = event.currentTarget;
+      await runWithButtonFeedback(event.submitter, async () => {
+        const field = (name) => form.querySelector(`[data-field="${name}"]`).value;
+        const propertyTypes = Array.from(form.querySelectorAll(`input[name="adminPropertyType-${id}"]:checked`))
+          .map((input) => input.value);
+        if (!propertyTypes.length) throw new Error('Select at least one property type.');
+        const rentPricing = Object.fromEntries(propertyTypes.map((type) => {
+          const row = Array.from(form.querySelectorAll('[data-admin-rent-row]'))
+            .find((candidate) => candidate.dataset.adminRentRow === type);
+          if (!row) throw new Error(`Could not find pricing details for ${type}.`);
+          const period = row.querySelector('[data-admin-rent-period]').value;
+          return [type, {
+            price: Number(row.querySelector('[data-admin-rent-price]').value),
+            rent_period: period === 'WEEK' ? 'DAY' : period,
+            rent_period_days: period === 'WEEK'
+              ? 7
+              : period === 'DAY'
+                ? Number(row.querySelector('[data-admin-rent-days]').value || 1)
+                : 1,
+            availability_status: row.querySelector('[data-admin-rent-availability]').value,
+          }];
+        }));
+        const data = await adminRequest(`${API_URL}/api/admin/properties/${id}`, {
+          method: 'PUT',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            title: field('title'),
+            owner_name: field('owner_name'),
+            property_types: propertyTypes,
+            rent_pricing: rentPricing,
+            county: field('county'),
+            town: field('town'),
+            estate: field('estate'),
+            pin_lat: field('pin_lat'),
+            pin_lng: field('pin_lng'),
+            pin_label: field('pin_label'),
+            contact_phone: field('contact_phone'),
+            contact_whatsapp: field('contact_whatsapp'),
+            contact_hidden: form.querySelector('[data-field="contact_hidden"]').checked,
+            contact_unlock_price: field('contact_unlock_price'),
+            deposit: Number(field('deposit')),
+            bedrooms: Number(field('bedrooms')),
+            bathrooms: Number(field('bathrooms')),
+            furnished_status: field('furnished_status'),
+            availability_status: field('availability_status'),
+            target_tenants_desc: field('target_tenants_desc'),
+            description: field('description'),
+          }),
+        });
+        adminBanner(data.message);
+        await loadOverview();
+      }, 'Saving...', 'Saved');
+    };
+
+    window.decideReport = async (reportId, decision, btn) => {
+      await runWithButtonFeedback(btn, async () => {
+        const data = await adminRequest(`${API_URL}/api/admin/reports/${reportId}/decision`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ decision }),
+        });
+        adminBanner(data.message);
+        await loadOverview();
+      }, 'Applying...', 'Done');
+    };
+
+    window.actProp = async (id, action, btn) => {
+      const payload = {};
+      if (action === 'reject') {
+        const reason = window.prompt('State the reason for rejecting this listing:')?.trim();
+        if (!reason) return adminBanner('A rejection reason is required.');
+        if (reason.length > 2000) return adminBanner('Keep the rejection reason to 2000 characters or fewer.');
+        payload.reason = reason;
+      }
+      await runWithButtonFeedback(btn, async () => {
+        const data = await adminRequest(`${API_URL}/api/admin/properties/${id}/${action}`, {
+          method: 'PATCH',
+          ...(Object.keys(payload).length ? {
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(payload),
+          } : {}),
+        });
+        adminBanner(data.message);
+        await loadOverview();
+      }, 'Updating...', 'Done');
+    };
+
+    window.delProp = async (id, btn) => {
+      await runWithButtonFeedback(btn, async () => {
+        const data = await adminRequest(`${API_URL}/api/admin/properties/${id}`, { method: 'DELETE' });
+        adminBanner(data.message);
+        await loadOverview();
+      }, 'Deleting...', 'Deleted');
+    };
+
+    window.saveSystemConfig = async (e) => {
+      e.preventDefault();
+      await runWithButtonFeedback(e.submitter, async () => {
+        const data = await adminRequest(`${API_URL}/api/admin/config`, {
+          method: 'PUT',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            free_posts_allowed: Number(document.getElementById('cFreePosts').value),
+            add_photo_price: Number(document.getElementById('cAddPhotoPrice').value),
+            free_post_duration_days: Number(document.getElementById('cFreeDays').value),
+            default_contact_unlock_price: Number(document.getElementById('cContactUnlockPrice').value),
+          }),
+        });
+        adminBanner(data.message);
+        await loadOverview();
+      }, 'Saving...', 'Saved');
+    };
+
+    window.createPriorityPlan = async (e) => {
+      e.preventDefault();
+      await runWithButtonFeedback(e.submitter, async () => {
+        const data = await adminRequest(`${API_URL}/api/admin/priority-plans`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            name: document.getElementById('prName').value.trim(),
+            price: Number(document.getElementById('prPrice').value),
+            duration_days: Number(document.getElementById('prDays').value),
+            priority_level: Number(document.getElementById('prScore').value),
+          }),
+        });
+        e.target.reset();
+        adminBanner(data.message);
+        await loadOverview();
+      }, 'Saving...', 'Created');
+    };
+
+    window.toggleUserSuspend = async (id, is_suspended, btn) => {
+      await runWithButtonFeedback(btn, async () => {
+        const data = await adminRequest(`${API_URL}/api/admin/users/${id}/suspend`, {
+          method: 'PATCH',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ is_suspended }),
+        });
+        adminBanner(data.message);
+        await loadOverview();
+      }, 'Updating...', 'Updated');
+    };
+
+    checkAccess();
+  </script>
+</body>
+</html>

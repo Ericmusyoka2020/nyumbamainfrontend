@@ -1,0 +1,25 @@
+{
+  "id": "./",
+  "name": "Lodora House Hunters and Homes",
+  "short_name": "Lodora",
+  "description": "Find a home to rent or list your property with Lodora.",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#f3f7ff",
+  "theme_color": "#123f9a",
+  "icons": [
+    {
+      "src": "pwa-icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "pwa-icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    }
+  ]
+}

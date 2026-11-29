@@ -1,0 +1,2396 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <!-- Replace with the deployed API origin when publishing this frontend. -->
+  <meta name="api-base" content="http://localhost:4000" />
+  <meta name="theme-color" content="#123f9a" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-title" content="Lodora" />
+  <meta name="description" content="Find a home to rent or list your property with Lodora House Hunters and Homes." />
+  <link rel="canonical" href="https://lodora.stackcrafts.com/" />
+  <meta property="og:type" content="website" />
+  <meta property="og:url" content="https://lodora.stackcrafts.com/" />
+  <meta property="og:title" content="Lodora House Hunters and Homes" />
+  <meta property="og:description" content="Find a home to rent or list your property with Lodora House Hunters and Homes." />
+  <meta property="og:image" content="https://lodora.stackcrafts.com/pic.png" />
+  <meta property="og:image:type" content="image/png" />
+  <meta property="og:image:width" content="1536" />
+  <meta property="og:image:height" content="1024" />
+  <meta property="og:image:alt" content="Lodora House Hunters and Homes — find, list, rent and own." />
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:title" content="Lodora House Hunters and Homes" />
+  <meta name="twitter:description" content="Find a home to rent or list your property with Lodora House Hunters and Homes." />
+  <meta name="twitter:image" content="https://lodora.stackcrafts.com/pic.png" />
+  <link rel="manifest" href="manifest.webmanifest" />
+  <link rel="icon" href="pwa-icon-192.png" type="image/png" />
+  <link rel="apple-touch-icon" href="pwa-icon-192.png" />
+  <title>Lodora House Hunters and Homes</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    .text-xs { font-size: .875rem; line-height: 1.25rem; }
+    :root {
+      color-scheme: light;
+      --brand-blue: #123f9a;
+      --brand-navy: #092768;
+      --brand-green: #19833a;
+      --brand-gold: #f2ad16;
+    }
+    html { background: #f3f7ff; }
+    body { background: #f8fafc; color: #0f172a; }
+    body > header, body > footer, #publicSection > section:first-child,
+    #housesList article, #housesList article > div { background-color: #fff; }
+    body > header { border-bottom: 3px solid transparent; border-image: linear-gradient(90deg, var(--brand-blue), #168b36, var(--brand-gold)) 1; }
+    .brand-mark { width: 3.25rem; height: 3.25rem; object-fit: cover; border-radius: .85rem; box-shadow: 0 2px 8px rgb(9 39 104 / .16); }
+    .brand-name { color: var(--brand-blue); }
+    .mobile-quick-actions { display: none; }
+    .site-hero { background: linear-gradient(110deg, #eff6ff 0%, #fff 56%, #f0fdf4 100%); border-left: 4px solid var(--brand-gold); box-shadow: 0 8px 24px rgb(18 63 154 / .06); }
+    .bg-emerald-600 { background-color: var(--brand-green) !important; }
+    .hover\:bg-emerald-700:hover { background-color: #126a2d !important; }
+    .bg-emerald-700 { background-color: #146c32 !important; }
+    .text-emerald-700 { color: var(--brand-blue) !important; }
+    .text-emerald-800 { color: var(--brand-navy) !important; }
+    :is(button, a, input, select, summary):focus-visible { outline: 3px solid rgb(242 173 22 / .75); outline-offset: 2px; }
+    #installPrompt {
+      position: fixed;
+      right: max(1rem, env(safe-area-inset-right));
+      bottom: max(1rem, env(safe-area-inset-bottom));
+      z-index: 60;
+      width: min(25rem, calc(100vw - 2rem));
+      border: 1px solid #c8d8f6;
+      border-top: 4px solid var(--brand-gold);
+      border-radius: 1rem;
+      background: linear-gradient(120deg, #fff, #eff6ff 75%, #f0fdf4);
+      box-shadow: 0 16px 42px rgb(9 39 104 / .2);
+    }
+    #publicSection { color: #0f172a; }
+    #publicSection input, #publicSection select {
+      color: #0f172a;
+      background-color: #fff;
+      border: 1px solid #cbd5e1;
+    }
+    #housesList img { background: #e2e8f0; }
+    #initialListingsMessage {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: .75rem;
+      min-height: 7rem;
+      border: 1px solid #a7f3d0;
+      border-radius: .75rem;
+      background: linear-gradient(110deg, #ecfdf5, #ffffff, #eff6ff);
+      color: #065f46;
+      font-weight: 600;
+    }
+    .listing-loader {
+      width: 1.25rem;
+      height: 1.25rem;
+      border: 3px solid #a7f3d0;
+      border-top-color: #059669;
+      border-radius: 50%;
+      animation: listing-spin .8s linear infinite;
+    }
+    @keyframes listing-spin { to { transform: rotate(360deg); } }
+    @media (max-width: 640px) {
+      body > header { padding: .5rem .65rem; }
+      body > header .max-w-6xl { flex-wrap: nowrap; gap: .5rem; }
+      body > header .max-w-6xl { position: relative; }
+      .brand-mark { width: 2.65rem; height: 2.65rem; }
+      .brand-name { font-size: 1rem; line-height: 1.15; text-align: left; }
+      .mobile-quick-actions {
+        position: sticky;
+        top: 0;
+        z-index: 20;
+        display: grid;
+        flex-basis: 100%;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: .5rem;
+        padding: .25rem 0 .1rem;
+        background: white;
+      }
+      .mobile-quick-actions button { min-width: 0; padding: .55rem .4rem; font-size: .75rem; line-height: 1.15; }
+      #mainNav { display: none; }
+      #mainNav.mobile-open {
+        display: flex;
+        position: absolute;
+        top: calc(100% + .55rem);
+        right: 0;
+        z-index: 30;
+        width: min(20rem, calc(100vw - 1.25rem));
+        flex-direction: column;
+        align-items: stretch;
+        gap: .4rem;
+        border: 1px solid #cbd5e1;
+        border-radius: .75rem;
+        background: white;
+        padding: .75rem;
+        box-shadow: 0 12px 30px rgb(15 23 42 / .18);
+      }
+      #mainNav > * { width: 100%; text-align: left; }
+      #publicSection { padding: .5rem; gap: .65rem; }
+      #publicSection > section:first-child { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: .4rem; padding: .5rem; }
+      #qInput, #advancedFilters { grid-column: 1 / -1; }
+      #typeFilterInput { grid-column: 1 / -1; }
+      #publicSection input, #publicSection select { min-width: 0; padding: .4rem .5rem; font-size: .8rem; }
+      #housesList article { display: grid; grid-template-columns: minmax(0, .8fr) minmax(0, 1.2fr); align-items: stretch; }
+      #housesList article > div:first-child { display: contents; }
+      #housesList article img { width: 100%; height: 100%; min-height: 7.5rem; max-height: 9rem; object-fit: cover; }
+      #housesList article > div:first-child > div { padding: .55rem; }
+      #housesList article > div:last-child { grid-column: 1 / -1; padding: .5rem; }
+      #housesList article > div:last-child > div { gap: .4rem; }
+      #housesList article > div:last-child a,
+      #housesList article > div:last-child button { padding: .45rem .35rem; font-size: .72rem; }
+    }
+  </style>
+</head>
+<body class="bg-slate-50 text-slate-900 min-h-screen flex flex-col">
+  <header class="sticky top-0 z-20 bg-white border-b px-4 py-3">
+    <div class="max-w-6xl mx-auto flex flex-wrap items-center justify-between gap-3">
+      <button type="button" onclick="showPublicBrowse()" class="flex min-w-0 items-center gap-2 text-left text-xl font-bold text-emerald-700">
+        <img src="logo.png" alt="Lodora House Hunters and Homes logo" class="brand-mark shrink-0" />
+        <span class="brand-name">Lodora House<br class="sm:hidden" /> Hunters and Homes</span>
+      </button>
+      <button type="button" id="mobileNavToggle" onclick="toggleMobileNav()" aria-label="Open menu" aria-expanded="false" class="rounded-lg border px-3 py-2 text-xl leading-none md:hidden">☰</button>
+      <div class="mobile-quick-actions" aria-label="Quick actions">
+        <button type="button" onclick="handlePostHouseClick()" class="rounded-lg bg-emerald-600 font-semibold text-white">Advertise building</button>
+        <button type="button" onclick="openSupportPage()" class="rounded-lg border border-emerald-300 bg-emerald-50 font-semibold text-emerald-900">Support Lodora to grow</button>
+      </div>
+      <div id="mainNav" class="flex items-center gap-2 flex-wrap md:flex">
+        <button type="button" onclick="showPublicBrowse()" class="px-3 py-1.5 rounded-lg border text-sm font-medium hover:bg-slate-50">
+          Browse Houses & Homes
+        </button>
+        <button type="button" onclick="handlePostHouseClick()" class="px-4 py-1.5 rounded-lg bg-emerald-600 text-white text-sm font-semibold hover:bg-emerald-700">
+          + Advertise a House or Home
+        </button>
+        <button type="button" id="accountAccessBtn" onclick="openAccountAccess()" class="rounded-lg border px-3 py-1.5 text-sm font-semibold">Sign in / Create account</button>
+        <button type="button" id="myDashboardBtn" onclick="showUserPortal()" class="hidden px-3 py-1.5 rounded-lg border border-emerald-300 bg-emerald-50 text-emerald-900 text-sm font-semibold">
+          My Listings
+        </button>
+        <button type="button" onclick="openSupportPage()" class="px-3 py-1.5 rounded-lg border text-sm font-medium hover:bg-slate-50">
+          Support Lodora to grow
+        </button>
+        <button type="button" onclick="openCoffeePayment()" class="px-3 py-1.5 rounded-lg border text-sm font-medium hover:bg-slate-50">Buy a cup of coffee ☕</button>
+        <button type="button" onclick="openCommentModal()" class="px-3 py-1.5 rounded-lg border text-sm font-medium hover:bg-slate-50">
+          Comments
+        </button>
+        <button type="button" id="headerContactBtn" onclick="openContactModal()" class="rounded-lg border px-3 py-1.5 text-sm font-medium">Contact us</button>
+        <button type="button" onclick="openReferralLink()" class="rounded-lg border px-3 py-1.5 text-sm font-medium">Refer someone</button>
+        <a href="faq.html" class="rounded-lg border px-3 py-1.5 text-sm font-medium">FAQs</a>
+        <a href="terms.html" class="rounded-lg border px-3 py-1.5 text-sm font-medium">Terms</a>
+        <button type="button" id="signOutBtn" onclick="handleSignOut()" class="hidden px-3 py-1.5 rounded-lg text-sm text-red-600 border border-red-200 hover:bg-red-50">
+          Sign Out
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <div id="bannerWrap" class="max-w-6xl w-full mx-auto mt-4 px-4 hidden">
+    <div class="p-3 rounded-lg bg-amber-50 border border-amber-300 text-amber-900 text-sm flex justify-between items-center">
+      <span id="bannerMsg"></span>
+      <button type="button" onclick="hideBanner()" class="font-bold ml-4">✕</button>
+    </div>
+  </div>
+
+  <!-- LOGIN & SIGN UP (WITH PHONE & PASSWORD VIEW TOGGLE) + ONE-TIME CODE FORGOT PASSWORD -->
+  <div id="authModal" class="fixed inset-0 bg-black/50 hidden items-center justify-center p-4 z-40">
+    <div class="bg-white rounded-2xl max-w-md w-full p-5 space-y-4 max-h-[90vh] overflow-y-auto">
+      <div class="flex justify-between items-center">
+          <h2 id="authTitle" class="text-lg font-bold">Your account</h2>
+        <button id="authCloseButton" type="button" onclick="closeAuthModal()" class="font-bold text-lg px-2">✕</button>
+      </div>
+      <p id="authMessage" role="status" class="hidden rounded-lg border px-3 py-2 text-sm"></p>
+
+      <section id="authStandardPanel" class="space-y-3">
+          <div class="grid grid-cols-2 gap-2">
+            <button type="button" id="authLoginModeBtn" onclick="setAuthMode('login')" class="py-2 rounded-lg bg-slate-900 text-white text-sm font-semibold">Log in</button>
+            <button type="button" id="authSignupModeBtn" onclick="setAuthMode('signup')" class="py-2 rounded-lg border text-sm font-semibold">Create account</button>
+          </div>
+          <form onsubmit="handleEmailAuth(event)" class="space-y-3">
+            <input id="authName" placeholder="Full name" class="hidden w-full border rounded-lg px-3 py-2 text-base" />
+            <input id="authPhone" placeholder="Phone number (e.g. 0712345678)" class="hidden w-full border rounded-lg px-3 py-2 text-base" />
+            <input id="authEmail" type="email" placeholder="Email address" class="w-full border rounded-lg px-3 py-2 text-base" required />
+            <div class="relative flex items-center">
+              <input id="authPassword" type="password" placeholder="Password (min 6 chars)" class="w-full border rounded-lg px-3 py-2 pr-16 text-base" required />
+              <button type="button" onclick="togglePassVisibility('authPassword', this)" class="absolute right-2 px-2 py-1 text-sm font-semibold text-slate-700 bg-slate-100 rounded">View</button>
+            </div>
+            <button id="authSubmitBtn" type="submit" class="w-full py-2 rounded-lg bg-slate-900 text-white text-base font-semibold">Log in</button>
+            <button type="button" onclick="showForgotPassword()" class="w-full py-1 text-base font-semibold text-blue-700 underline">Forgot password?</button>
+          </form>
+          <div class="relative py-1 text-center text-xs text-slate-500"><span class="bg-white px-2">or</span><span class="absolute inset-x-0 top-1/2 -z-10 border-t"></span></div>
+          <button type="button" onclick="signInWithGoogle()" class="w-full rounded-lg border px-3 py-2 text-base font-semibold">Continue with Google</button>
+      </section>
+
+      <section id="authForgotPanel" class="hidden space-y-3">
+          <h3 class="text-lg font-bold">Reset your password</h3>
+          <p class="text-base text-slate-600">Enter your account email and we’ll send you a password reset link.</p>
+          <label class="block space-y-1 text-sm font-semibold" for="fpEmail">Account email
+            <input id="fpEmail" type="email" placeholder="Account email" class="w-full border rounded-lg px-3 py-2 text-base" />
+          </label>
+          <button type="button" onclick="requestResetCode(this)" class="w-full px-3 py-2 rounded-lg bg-amber-500 text-base font-bold">Send reset link</button>
+          <button type="button" onclick="document.getElementById('fpLegacyReset').classList.toggle('hidden')" class="w-full py-1 text-sm font-semibold text-slate-600 underline">Older Lodora account? Use code recovery</button>
+          <div id="fpLegacyReset" class="hidden space-y-2 rounded-lg border p-3">
+            <p class="text-sm text-slate-600">Legacy accounts can request a verification code instead.</p>
+            <button type="button" onclick="requestLegacyResetCode(this)" class="w-full rounded-lg bg-slate-800 px-3 py-2 text-sm font-semibold text-white">Send legacy reset code</button>
+            <div id="fpCodeStep" class="hidden space-y-2">
+              <input id="fpCode" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="6-digit code" class="w-full rounded-lg border px-3 py-2 text-base" />
+              <button type="button" onclick="verifyResetCode(this)" class="w-full rounded-lg bg-slate-700 px-3 py-2 text-sm font-semibold text-white">Verify code</button>
+            </div>
+            <div id="fpPasswordStep" class="hidden space-y-2">
+              <input id="fpNewPass" type="password" minlength="6" placeholder="New password (at least 6 characters)" class="w-full rounded-lg border px-3 py-2 text-base" />
+              <button type="button" onclick="confirmResetWithCode(this)" class="w-full rounded-lg bg-emerald-700 px-3 py-2 text-sm font-semibold text-white">Change password</button>
+            </div>
+          </div>
+          <button type="button" onclick="showAccountLogin()" class="w-full py-2 text-base font-semibold text-blue-700 underline">Back to sign in</button>
+      </section>
+
+      <section id="suspendedPanel" class="hidden space-y-3">
+          <h3 class="text-lg font-bold text-red-700">Account suspended</h3>
+          <p class="text-base text-slate-700">Your account access is restricted. You can only ask the admin to review the suspension; your dashboard and account actions are unavailable until it is restored.</p>
+          <form onsubmit="sendSuspensionReview(event)" class="space-y-3">
+            <label class="block space-y-1 text-sm font-semibold" for="suspensionEmail">Account email
+              <input id="suspensionEmail" type="email" readonly class="w-full rounded-lg border bg-slate-100 px-3 py-2 text-base" />
+            </label>
+            <textarea id="suspensionMessage" rows="4" maxlength="2000" placeholder="Explain why you are requesting an account review" class="w-full rounded-lg border px-3 py-2 text-base" required></textarea>
+            <button type="submit" class="w-full rounded-lg bg-slate-900 px-3 py-2 text-base font-semibold text-white">Send review request</button>
+          </form>
+      </section>
+    </div>
+  </div>
+
+  <!-- COMMENT TO ADMIN ALERT MODAL -->
+  <div id="commentModal" class="fixed inset-0 bg-black/50 hidden items-center justify-center p-4 z-40">
+    <div class="bg-white rounded-2xl max-w-md w-full p-5 space-y-3">
+      <div class="flex justify-between items-center">
+        <h2 class="text-lg font-bold">Send Comment to Admin Alert</h2>
+        <button type="button" onclick="closeCommentModal()" class="font-bold text-lg px-2">✕</button>
+      </div>
+      <form onsubmit="submitCommentAlert(event)" class="space-y-3">
+        <input id="cmtName" placeholder="Your name (optional)" class="w-full border rounded-lg px-3 py-2 text-sm" />
+        <input id="cmtEmail" type="email" placeholder="Your email (optional)" class="w-full border rounded-lg px-3 py-2 text-sm" />
+        <textarea id="cmtMessage" placeholder="Write your comment for admin alert..." class="w-full border rounded-lg px-3 py-2 text-sm" rows="3" required></textarea>
+        <button type="submit" class="w-full py-2 rounded-lg bg-slate-900 text-white text-sm font-semibold">Send Alert</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- PUBLIC BROWSE VIEW -->
+  <main id="publicSection" class="max-w-6xl w-full mx-auto p-4 space-y-6 flex-1">
+    <section class="site-hero rounded-xl border bg-white p-4">
+      <h1 class="text-xl font-bold text-slate-900">Free house and home advertisements, and homes to rent</h1>
+      <p class="mt-1 text-sm text-slate-600">Lodora helps owners advertise houses and homes and helps people find a place to live.</p>
+    </section>
+    <section class="bg-white p-4 rounded-xl border grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 lg:grid-cols-7 gap-3">
+      <input id="qInput" placeholder="Building name, town, estate, county..." class="border rounded-lg px-3 py-2 text-sm" />
+      <select id="typeFilterInput" class="border rounded-lg px-3 py-2 text-base">
+        <option value="">All Property Types</option>
+        <option value="Single Room">Single Room</option>
+        <option value="Bedsitter">Bedsitter</option>
+        <option value="Studio">Studio</option>
+        <option value="1 Bedroom">1 Bedroom</option>
+        <option value="2 Bedroom">2 Bedroom</option>
+        <option value="3 Bedroom">3 Bedroom</option>
+        <option value="Apartment">Apartment</option>
+        <option value="House">House</option>
+        <option value="Lodging">Lodging</option>
+        <option value="Cottage">Cottage</option>
+        <option value="Restaurant">Restaurant</option>
+        <option value="Students Hostel">Students Hostel</option>
+      </select>
+      <details id="advancedFilters" class="col-span-full">
+        <summary class="cursor-pointer text-sm font-semibold text-emerald-800">More filters and sorting</summary>
+        <div class="mt-2 grid grid-cols-1 gap-2 sm:grid-cols-3">
+          <input id="ownerSearchInput" placeholder="Owner / Agent name..." class="border rounded-lg px-3 py-2 text-sm" />
+          <input id="minRentInput" type="number" placeholder="Min Price (KES)" class="border rounded-lg px-3 py-2 text-sm" />
+          <input id="maxRentInput" type="number" placeholder="Max Price (KES)" class="border rounded-lg px-3 py-2 text-sm" />
+          <select id="sortInput" class="border rounded-lg px-3 py-2 text-sm">
+            <option value="priority">Sort: Priority</option>
+            <option value="newest">Sort: Newest</option>
+            <option value="lowest_price">Sort: Lowest Price</option>
+            <option value="highest_price">Sort: Highest Price</option>
+          </select>
+        </div>
+      </details>
+      <span class="col-span-full text-xs text-slate-500">Search by building name or choose a type. More filters are optional.</span>
+    </section>
+
+    <section id="housesList" class="grid grid-cols-1 md:grid-cols-3 gap-4" aria-live="polite" aria-busy="true">
+      <div id="initialListingsMessage" class="col-span-full rounded-xl p-8 text-center shadow-sm"><span class="listing-loader" aria-hidden="true"></span><span>Loading available listings…</span></div>
+    </section>
+  </main>
+
+  <!-- PROPERTY DETAILS, PHOTO GALLERY & REPORT MODAL -->
+  <div id="houseModal" class="fixed inset-0 bg-black/50 hidden items-center justify-center p-4 z-30">
+    <div class="bg-white rounded-xl max-w-lg w-full p-5 space-y-4 max-h-[90vh] overflow-y-auto">
+      <div class="flex justify-between items-start gap-2">
+        <h2 id="modalTitle" class="text-xl font-bold"></h2>
+        <button type="button" onclick="closeHouseModal()" class="font-bold text-lg px-2">✕</button>
+      </div>
+      <img id="modalMainImg" src="" alt="" class="w-full h-52 object-cover rounded-lg bg-slate-100" />
+      <div id="modalThumbBar" class="flex gap-2 flex-wrap"></div>
+      <p id="modalOwnerRow" class="text-xs font-semibold text-slate-700"></p>
+      <p id="modalType" class="text-xs font-semibold text-emerald-700"></p>
+      <p id="modalRent" class="font-bold text-lg"></p>
+      <p id="modalLoc" class="text-sm text-slate-600"></p>
+      <div class="flex flex-wrap gap-2">
+        <a id="modalMapPinBtn" href="#" target="_blank" rel="noreferrer" onclick="trackListingActivity(reportHouseId, 'LOCATION_PIN')" class="hidden px-3 py-2 rounded-lg bg-blue-600 text-white text-xs font-semibold">
+          Open Location Pin on Google Maps
+        </a>
+      </div>
+      <p id="modalDesc" class="text-sm text-slate-700"></p>
+      <p id="modalTargetTenants" class="text-xs text-slate-600 italic"></p>
+
+      <div class="flex gap-2">
+        <a id="modalCall" href="#" class="hidden flex-1 text-center py-2.5 rounded-lg bg-slate-900 text-white font-semibold text-sm">Call</a>
+        <a id="modalWa" href="#" target="_blank" rel="noreferrer" class="hidden flex-1 text-center py-2.5 rounded-lg bg-green-600 text-white font-semibold text-sm">WhatsApp</a>
+        <button id="modalUnlockContact" type="button" onclick="unlockListingContact(reportHouseId, this)" class="hidden flex-1 rounded-lg bg-amber-500 py-2.5 text-sm font-semibold text-slate-950">Unlock contact & exact location</button>
+      </div>
+
+      <div class="border-t pt-3 space-y-2">
+        <div class="text-xs font-semibold text-slate-600">Report Post to Admin</div>
+        <select id="reportReason" class="w-full border rounded-lg px-3 py-2 text-sm">
+          <option value="FAKE_PROPERTY">Fake property</option>
+          <option value="WRONG_LOCATION">Wrong location</option>
+          <option value="INCORRECT_PRICE">Incorrect price</option>
+          <option value="ALREADY_OCCUPIED">Already occupied</option>
+          <option value="SCAM">Scam</option>
+          <option value="INAPPROPRIATE_CONTENT">Inappropriate content</option>
+          <option value="DUPLICATE_LISTING">Duplicate listing</option>
+          <option value="OTHER">Other</option>
+        </select>
+        <input id="reportNote" placeholder="Optional details" class="w-full border rounded-lg px-3 py-2 text-sm" />
+        <button type="button" onclick="sendReport(this)" class="w-full py-2 rounded-lg border border-red-300 text-red-700 text-xs font-semibold">Report Post</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- USER / LANDLORD PORTAL -->
+  <main id="userPortal" class="max-w-6xl w-full mx-auto p-4 space-y-6 hidden flex-1">
+    <div id="portalLoadingState" class="rounded-xl border border-emerald-200 bg-gradient-to-r from-emerald-50 via-white to-blue-50 p-8 text-center text-emerald-900 shadow-sm" role="status" aria-live="polite">
+      <span class="listing-loader inline-block align-middle mr-2" aria-hidden="true"></span>
+      <span id="portalLoadingMessage" class="font-semibold align-middle">Loading your account and listings…</span>
+    </div>
+    <section id="portalContactSection" class="portal-data-section rounded-xl border bg-white p-5 space-y-3 hidden">
+      <h2 class="text-lg font-bold">Contact us</h2>
+      <div class="grid grid-cols-1 gap-2 sm:grid-cols-2">
+        <div class="flex flex-wrap gap-2 rounded-lg border p-3">
+          <strong class="w-full">0756225185</strong>
+          <a href="tel:+254756225185" class="flex-1 rounded bg-slate-900 px-3 py-2 text-center text-sm font-semibold text-white">Call</a>
+          <a href="https://wa.me/254756225185" target="_blank" rel="noopener noreferrer" class="flex-1 rounded bg-green-700 px-3 py-2 text-center text-sm font-semibold text-white">WhatsApp</a>
+        </div>
+        <div class="flex flex-wrap gap-2 rounded-lg border p-3">
+          <strong class="w-full">0710911645</strong>
+          <a href="tel:+254710911645" class="flex-1 rounded bg-slate-900 px-3 py-2 text-center text-sm font-semibold text-white">Call</a>
+          <a href="https://wa.me/254710911645" target="_blank" rel="noopener noreferrer" class="flex-1 rounded bg-green-700 px-3 py-2 text-center text-sm font-semibold text-white">WhatsApp</a>
+        </div>
+      </div>
+    </section>
+
+    <section class="portal-data-section bg-white p-5 rounded-xl border space-y-3 hidden">
+      <div class="flex flex-wrap justify-between items-center gap-2">
+        <h2 class="text-lg font-bold">1. Unique Call & WhatsApp Numbers (Once Per Account)</h2>
+        <span id="accountBadge" class="text-xs text-slate-500"></span>
+      </div>
+      <form onsubmit="savePhones(event)" class="grid grid-cols-1 md:grid-cols-4 gap-3">
+        <input id="uName" placeholder="Full Name" class="border rounded-lg px-3 py-2 text-sm" required />
+        <input id="uCall" placeholder="Call Number (07XXXXXXXX)" class="border rounded-lg px-3 py-2 text-sm" required />
+        <input id="uWa" placeholder="WhatsApp Number (07XXXXXXXX)" class="border rounded-lg px-3 py-2 text-sm" required />
+        <button type="submit" class="bg-slate-900 text-white rounded-lg px-4 py-2 text-sm font-semibold">Save Numbers</button>
+      </form>
+    </section>
+
+    <section class="portal-data-section bg-white p-5 rounded-xl border space-y-3 hidden">
+      <p id="quotaNote" class="text-xs text-slate-500"></p>
+      <details>
+      <summary class="cursor-pointer text-lg font-bold">2. Create a property listing</summary>
+      <form onsubmit="createHouse(event)" class="mt-4 grid grid-cols-1 md:grid-cols-3 gap-3">
+        <input id="pTitle" placeholder="House / Building Title (optional)" class="border rounded-lg px-3 py-2 text-sm" />
+        <fieldset class="space-y-2 rounded-lg border p-3 md:col-span-3">
+          <legend class="px-1 text-sm font-semibold">Types in this building</legend>
+          <p class="text-xs text-slate-600">Select each type you rent, then set its price and whether it is currently available or occupied.</p>
+          <div id="newPropertyTypes" class="grid grid-cols-2 gap-2 sm:grid-cols-3">
+            <label class="flex items-center gap-2 text-sm"><input type="checkbox" name="pPropertyType" value="Single Room" onchange="refreshNewPricing()" /> Single Room</label>
+            <label class="flex items-center gap-2 text-sm"><input type="checkbox" name="pPropertyType" value="Bedsitter" onchange="refreshNewPricing()" /> Bedsitter</label>
+            <label class="flex items-center gap-2 text-sm"><input type="checkbox" name="pPropertyType" value="Studio" onchange="refreshNewPricing()" /> Studio</label>
+            <label class="flex items-center gap-2 text-sm"><input type="checkbox" name="pPropertyType" value="1 Bedroom" onchange="refreshNewPricing()" /> 1 Bedroom</label>
+            <label class="flex items-center gap-2 text-sm"><input type="checkbox" name="pPropertyType" value="2 Bedroom" onchange="refreshNewPricing()" /> 2 Bedroom</label>
+            <label class="flex items-center gap-2 text-sm"><input type="checkbox" name="pPropertyType" value="3 Bedroom" onchange="refreshNewPricing()" /> 3 Bedroom</label>
+            <label class="flex items-center gap-2 text-sm"><input type="checkbox" name="pPropertyType" value="Apartment" onchange="refreshNewPricing()" /> Apartment</label>
+            <label class="flex items-center gap-2 text-sm"><input type="checkbox" name="pPropertyType" value="House" onchange="refreshNewPricing()" /> House</label>
+            <label class="flex items-center gap-2 text-sm"><input type="checkbox" name="pPropertyType" value="Lodging" onchange="refreshNewPricing()" /> Lodging</label>
+            <label class="flex items-center gap-2 text-sm"><input type="checkbox" name="pPropertyType" value="Cottage" onchange="refreshNewPricing()" /> Cottage</label>
+            <label class="flex items-center gap-2 text-sm"><input type="checkbox" name="pPropertyType" value="Restaurant" onchange="refreshNewPricing()" /> Restaurant</label>
+            <label class="flex items-center gap-2 text-sm"><input type="checkbox" name="pPropertyType" value="Students Hostel" onchange="refreshNewPricing()" /> Students Hostel</label>
+          </div>
+          <button type="button" onclick="addOtherPropertyType()" class="rounded border px-3 py-1.5 text-sm font-semibold text-emerald-800">+ Other type of building</button>
+        </fieldset>
+        <fieldset class="space-y-2 rounded-lg border p-3 md:col-span-3">
+          <legend class="px-1 text-sm font-semibold">Price for each selected type</legend>
+          <p class="text-xs text-slate-600">Enter a separate price, charging period, and availability for every selected type. For daily rates, choose how many days each price covers.</p>
+          <div id="newRentPricing" class="grid grid-cols-1 gap-2 sm:grid-cols-2"></div>
+        </fieldset>
+        <input id="pCounty" placeholder="County (optional)" class="border rounded-lg px-3 py-2 text-sm" />
+        <input id="pTown" placeholder="Town (optional)" class="border rounded-lg px-3 py-2 text-sm" />
+        <input id="pEstate" placeholder="Estate / Area (optional)" class="border rounded-lg px-3 py-2 text-sm" />
+
+        <div class="space-y-2">
+          <button type="button" onclick="captureLocation('new')" class="w-full border rounded-lg px-3 py-2 text-base font-semibold text-blue-800">Use my current location</button>
+          <input id="pLat" type="hidden" />
+          <input id="pLng" type="hidden" />
+          <input id="pPinLabel" placeholder="Location landmark (optional)" class="w-full border rounded-lg px-3 py-2 text-base" />
+          <p id="newLocationStatus" class="text-sm text-slate-600">Location is optional. Your browser asks permission only when you tap the button.</p>
+        </div>
+        <input id="pTargetTenants" placeholder="Ideal for (e.g. youth, single mother, children - optional)" class="border rounded-lg px-3 py-2 text-sm" />
+
+        <div class="md:col-span-3 space-y-2">
+          <div class="flex items-center justify-between">
+            <label class="text-xs font-semibold text-slate-700">Photos (3 included — fourth photo is paid; max 4)</label>
+            <input id="pPhotoFiles" type="file" accept="image/*" multiple onchange="handleNewPostFiles(event)" class="text-xs" />
+          </div>
+          <div id="newPostPhotoPreviews" class="flex gap-2 flex-wrap"></div>
+        </div>
+
+        <textarea id="pDesc" placeholder="Description (optional)" class="border rounded-lg px-3 py-2 text-sm md:col-span-3" rows="2"></textarea>
+        <button id="createHouseSubmitBtn" type="submit" class="md:col-span-3 bg-emerald-600 text-white py-2.5 rounded-lg font-semibold text-sm hover:bg-emerald-700">
+          Submit Free Listing for Admin Approval
+        </button>
+      </form>
+      </details>
+    </section>
+
+    <section class="portal-data-section bg-white p-5 rounded-xl border space-y-3 hidden">
+      <h2 class="text-lg font-bold">3. Your property listings</h2>
+      <div class="flex flex-wrap gap-2 items-center">
+        <input id="payPhone" placeholder="M-Pesa phone (07XXXXXXXX)" inputmode="tel" class="border rounded-lg px-3 py-2 text-base" />
+      </div>
+      <p class="text-sm text-slate-600">Listings are free. Add-photo fee: <strong><span id="addPhotoFeeLabel">30</span> KES</strong>. Payments to unlock contacts go to Lodora, not the landlord or house owner.</p>
+      <div id="myHousesBox" class="space-y-3"></div>
+    </section>
+
+    <section class="portal-data-section bg-white p-5 rounded-xl border space-y-3 hidden">
+      <h2 class="text-lg font-bold">4. Payment history</h2>
+      <div id="myPaymentsBox" class="space-y-2 pt-2"></div>
+    </section>
+  </main>
+
+  <div id="contactModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/50 p-4" role="dialog" aria-modal="true" aria-labelledby="contactModalTitle">
+    <section class="w-full max-w-md space-y-4 rounded-2xl bg-white p-5 shadow-xl">
+      <div class="flex items-center justify-between">
+        <h2 id="contactModalTitle" class="text-lg font-bold">Contact us</h2>
+        <button type="button" onclick="closeContactModal()" class="px-2 text-xl font-bold" aria-label="Close">×</button>
+      </div>
+      <p class="text-sm text-slate-600">Choose how you would like to reach us.</p>
+      <div class="space-y-3">
+        <div class="rounded-lg border p-3">
+          <strong class="mb-2 block">0756225185</strong>
+          <div class="flex gap-2">
+            <a href="tel:+254756225185" class="flex-1 rounded-lg bg-slate-900 px-3 py-2 text-center text-sm font-semibold text-white">Call us</a>
+            <a href="https://wa.me/254756225185" target="_blank" rel="noopener noreferrer" class="flex-1 rounded-lg bg-green-700 px-3 py-2 text-center text-sm font-semibold text-white">WhatsApp</a>
+          </div>
+        </div>
+        <div class="rounded-lg border p-3">
+          <strong class="mb-2 block">0710911645</strong>
+          <div class="flex gap-2">
+            <a href="tel:+254710911645" class="flex-1 rounded-lg bg-slate-900 px-3 py-2 text-center text-sm font-semibold text-white">Call us</a>
+            <a href="https://wa.me/254710911645" target="_blank" rel="noopener noreferrer" class="flex-1 rounded-lg bg-green-700 px-3 py-2 text-center text-sm font-semibold text-white">WhatsApp</a>
+          </div>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <div id="paymentModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/50 p-4">
+    <form onsubmit="confirmPayment(event)" class="w-full max-w-md space-y-4 rounded-2xl bg-white p-5 shadow-xl">
+      <div class="flex items-center justify-between">
+        <h2 id="paymentModalTitle" class="text-lg font-bold">Confirm payment</h2>
+        <button type="button" onclick="closePaymentModal()" class="px-2 text-xl font-bold" aria-label="Close">×</button>
+      </div>
+      <p id="paymentModalDescription" class="text-sm text-slate-600"></p>
+      <p id="payStatus" role="status" class="min-h-6 whitespace-pre-line text-sm font-semibold text-emerald-800"></p>
+      <label id="paymentAmountWrap" class="hidden block space-y-1 text-sm font-semibold" for="paymentAmountInput">
+        Amount to donate (KES)
+        <input id="paymentAmountInput" type="number" min="1" max="1000000" step="1" inputmode="numeric" placeholder="Enter amount" class="w-full rounded-lg border px-3 py-2 text-base" />
+      </label>
+      <label class="block space-y-1 text-sm font-semibold" for="paymentPhoneInput">
+        M-Pesa phone number
+        <input id="paymentPhoneInput" inputmode="tel" autocomplete="tel" placeholder="07XXXXXXXX" class="w-full rounded-lg border px-3 py-2 text-base" required />
+      </label>
+      <div class="flex gap-2">
+        <button id="paymentCancelBtn" type="button" onclick="closePaymentModal()" class="flex-1 rounded-lg border px-3 py-2 text-sm font-semibold">Cancel</button>
+        <button id="paymentConfirmBtn" type="submit" class="flex-1 rounded-lg bg-emerald-700 px-3 py-2 text-sm font-semibold text-white">Send payment prompt</button>
+      </div>
+    </form>
+  </div>
+
+  <footer class="bg-white border-t px-4 py-4 mt-8">
+    <div class="max-w-6xl mx-auto space-y-4 text-sm text-slate-600">
+      <div id="footerContact" class="flex flex-wrap gap-3">
+        <a href="faq.html" class="font-semibold text-slate-800 underline">FAQs</a>
+        <a href="terms.html" class="font-semibold text-slate-800 underline">Terms & Conditions</a>
+        <button type="button" id="footerContactBtn" onclick="openContactModal()" class="rounded-lg border border-slate-300 px-3 py-1.5 font-semibold text-slate-800 hover:bg-slate-50">Contact us</button>
+        <button type="button" onclick="openSupportPage()" class="font-semibold text-emerald-700 underline">Support Lodora to grow</button>
+        <button type="button" onclick="openCoffeePayment()" class="rounded-lg bg-amber-500 px-3 py-1.5 font-semibold text-white hover:bg-amber-600">Buy a cup of coffee ☕</button>
+      </div>
+      <div class="flex flex-wrap items-center justify-between gap-2 border-t pt-3">
+        <span>© <span id="currentYear"></span> Lodora House Hunters and Homes. All rights reserved.</span>
+        <a href="https://stackcrafts.com" target="_blank" rel="noopener noreferrer" class="font-semibold text-slate-800 underline">Powered by Stackcrafts Studio</a>
+      </div>
+    </div>
+  </footer>
+
+  <aside id="installPrompt" class="hidden p-4" aria-label="Install Lodora" aria-live="polite">
+    <div class="flex items-start gap-3">
+      <img src="pwa-icon-192.png" alt="" class="h-12 w-12 shrink-0 rounded-xl" />
+      <div class="min-w-0 flex-1">
+        <p class="font-bold text-slate-900">Get Lodora on your device</p>
+        <p id="installHelp" class="mt-1 text-sm text-slate-600">Install the app for quick access to homes and listings.</p>
+        <button id="installButton" type="button" class="mt-3 rounded-lg bg-emerald-700 px-4 py-2 text-sm font-semibold text-white">Install app</button>
+      </div>
+      <button id="dismissInstallPrompt" type="button" class="rounded px-2 text-lg font-bold text-slate-500" aria-label="Dismiss install prompt">×</button>
+    </div>
+  </aside>
+
+  <aside id="cookieNotice" class="hidden fixed bottom-4 left-4 right-4 z-50 mx-auto max-w-3xl rounded-xl border border-slate-300 bg-white p-4 shadow-xl" role="dialog" aria-label="Cookie preferences">
+    <div class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+      <p class="text-sm text-slate-700">We use a preference cookie to remember your choice. No advertising or analytics cookies are used.</p>
+      <div class="flex shrink-0 gap-2">
+        <button type="button" onclick="saveCookieChoice('accepted')" class="rounded-lg bg-emerald-700 px-3 py-2 text-sm font-semibold text-white">Accept</button>
+        <button type="button" onclick="saveCookieChoice('rejected')" class="rounded-lg border px-3 py-2 text-sm font-semibold">Reject</button>
+      </div>
+    </div>
+  </aside>
+
+  <script type="module">
+    import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js';
+    import {
+      getAuth,
+      GoogleAuthProvider,
+      createUserWithEmailAndPassword,
+      signInWithEmailAndPassword,
+      signInWithPopup,
+      signOut,
+      sendEmailVerification,
+      sendPasswordResetEmail,
+      updateProfile,
+    } from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js';
+
+    const firebaseApp = initializeApp({
+      apiKey: 'AIzaSyAfBJq5_iHwVjC6zRg1s7Rj6ivxCcIUE2w',
+      authDomain: 'mako-d268f.firebaseapp.com',
+      projectId: 'mako-d268f',
+      storageBucket: 'mako-d268f.firebasestorage.app',
+      messagingSenderId: '1031047010432',
+      appId: '1:1031047010432:web:59671560537d9e4f05ae65',
+      measurementId: 'G-5MB411FQZE',
+    });
+    const firebaseAuth = getAuth(firebaseApp);
+    const googleProvider = new GoogleAuthProvider();
+
+    window.lodoraFirebase = {
+      auth: firebaseAuth,
+      createUserWithEmailAndPassword,
+      signInWithEmailAndPassword,
+      signInWithPopup: () => signInWithPopup(firebaseAuth, googleProvider),
+      signOut: () => signOut(firebaseAuth),
+      sendEmailVerification,
+      sendPasswordResetEmail,
+      updateProfile,
+    };
+  </script>
+  <script>
+    const PROPERTY_TYPES = [
+      'Single Room', 'Bedsitter', 'Studio', '1 Bedroom', '2 Bedroom',
+      '3 Bedroom', 'Apartment', 'House', 'Lodging', 'Cottage', 'Restaurant', 'Students Hostel',
+    ];
+    const COMPRESS_CONFIG = {
+      maxWidth: 800,
+      maxHeight: 600,
+      quality: 0.62,
+      mimeType: 'image/jpeg',
+    };
+
+    const API_URL = 'https://nyumbabackedd.onrender.com';
+    document.getElementById('currentYear').textContent = new Date().getFullYear();
+    let userToken = localStorage.getItem('hh_auth_token') || '';
+    let user = null;
+    localStorage.removeItem('hh_user');
+    let allHouses = [];
+    let searchTimeout = null;
+    let searchController = null;
+    let searchSequence = 0;
+    let reportHouseId = null;
+    let newPostImages = [];
+    let pollInterval = null;
+    let pendingPaymentId = null;
+    let pendingPaymentTransactionId = '';
+    let pendingPaymentIntent = null;
+    let paymentWaiting = false;
+    let paymentIntent = null;
+    let addPhotoPrice = 30;
+    let authMode = 'login';
+    let pendingPayment = null;
+    let activePriorityPlans = [];
+    const unlockedContacts = {};
+    let portalHasLoaded = false;
+    const pricingDrafts = {};
+
+    function rentPricingFor(house) {
+      const legacy = {
+        price: Number(house.min_rent ?? house.monthly_rent ?? 0),
+        rent_period: house.rent_period || 'MONTH',
+        rent_period_days: 1,
+        availability_status: house.availability_status === 'OCCUPIED' ? 'OCCUPIED' : 'AVAILABLE',
+      };
+      try {
+        const pricing = JSON.parse(house.type_pricing_json || '{}');
+        if (pricing && typeof pricing === 'object' && !Array.isArray(pricing) && Object.keys(pricing).length) {
+          return Object.fromEntries(propertyTypesFor(house).map((type) => [type, {
+            ...legacy,
+            ...(pricing[type] || {}),
+            availability_status: pricing[type]?.availability_status || legacy.availability_status,
+          }]));
+        }
+      } catch {
+        // Use the legacy single-rate fields for listings created before per-type prices.
+      }
+      return Object.fromEntries(propertyTypesFor(house).map((type) => [type, legacy]));
+    }
+
+    function readPricingEditor(containerId) {
+      const container = document.getElementById(containerId);
+      if (!container) return {};
+      return Object.fromEntries(Array.from(container.querySelectorAll('[data-rent-type]')).map((row) => {
+        const price = row.querySelector('[data-rent-price]').value;
+        const period = row.querySelector('[data-rent-period]').value;
+        return [row.dataset.rentType, {
+          price: Number(price),
+          rent_period: period === 'WEEK' ? 'DAY' : period,
+          rent_period_days: period === 'WEEK' ? 7 : period === 'DAY' ? Number(row.querySelector('[data-rent-days]').value || 1) : 1,
+          availability_status: row.querySelector('[data-rent-availability]').value,
+        }];
+      }));
+    }
+
+    function renderPricingEditor(containerId, propertyTypes, initialPricing = {}) {
+      const draft = pricingDrafts[containerId] || { ...initialPricing };
+      pricingDrafts[containerId] = draft;
+      const container = document.getElementById(containerId);
+      if (!container) return;
+      container.innerHTML = propertyTypes.map((type, index) => {
+        const value = draft[type] || {};
+        const storedPeriod = value.rent_period || value.period || 'MONTH';
+        const storedDays = Number(value.rent_period_days ?? value.period_days ?? 1);
+        const period = storedPeriod === 'DAY' && storedDays === 7
+          ? 'WEEK'
+          : ['DAY', 'NIGHT', 'MONTH', 'YEAR'].includes(storedPeriod)
+            ? storedPeriod
+          : 'MONTH';
+        const availability = value.availability_status === 'OCCUPIED' ? 'OCCUPIED' : 'AVAILABLE';
+        const rowId = `${containerId}-${index}`;
+        return `<div data-rent-type="${escapeHtml(type)}" class="grid grid-cols-2 gap-2 rounded-lg border bg-slate-50 p-2">
+          <strong class="col-span-2 text-sm">${escapeHtml(type)}</strong>
+          <input data-rent-price type="number" min="1" step="1" value="${Number(value.price ?? value.rent_amount ?? '') || ''}" placeholder="Price (KES)" aria-label="${escapeHtml(type)} price in KES" class="min-w-0 rounded border px-2 py-1.5 text-sm" required />
+          <select data-rent-period aria-label="${escapeHtml(type)} charging period" onchange="toggleRentDays(this)" class="min-w-0 rounded border px-2 py-1.5 text-sm">
+            <option value="NIGHT" ${period === 'NIGHT' ? 'selected' : ''}>Per night</option>
+            <option value="DAY" ${period === 'DAY' ? 'selected' : ''}>Per day(s)</option>
+            <option value="WEEK" ${period === 'WEEK' ? 'selected' : ''}>Per week</option>
+            <option value="MONTH" ${period === 'MONTH' ? 'selected' : ''}>Per month</option>
+            <option value="YEAR" ${period === 'YEAR' ? 'selected' : ''}>Per year</option>
+          </select>
+          <select data-rent-availability aria-label="${escapeHtml(type)} availability" class="col-span-2 min-w-0 rounded border px-2 py-1.5 text-sm">
+            <option value="AVAILABLE" ${availability === 'AVAILABLE' ? 'selected' : ''}>Available</option>
+            <option value="OCCUPIED" ${availability === 'OCCUPIED' ? 'selected' : ''}>Occupied</option>
+          </select>
+          <label data-rent-days-row class="col-span-2 flex items-center gap-2 text-xs ${period === 'DAY' ? '' : 'hidden'}" for="${rowId}-days">
+            Price covers every
+            <input id="${rowId}-days" data-rent-days type="number" min="1" max="365" step="1" value="${storedDays}" class="w-20 rounded border px-2 py-1" />
+            day(s)
+          </label>
+        </div>`;
+      }).join('');
+    }
+
+    window.toggleRentDays = (select) => {
+      const row = select.closest('[data-rent-type]');
+      row.querySelector('[data-rent-days-row]').classList.toggle('hidden', select.value !== 'DAY');
+    };
+
+    window.refreshNewPricing = () => {
+      pricingDrafts.newRentPricing ||= {};
+      Object.assign(pricingDrafts.newRentPricing, readPricingEditor('newRentPricing'));
+      const selected = selectedPropertyTypes('input[name="pPropertyType"]');
+      renderPricingEditor('newRentPricing', selected, pricingDrafts.newRentPricing);
+    };
+
+    window.addOtherPropertyType = () => {
+      const type = window.prompt('Enter the name of the other building or house type (for example, Guest House):')?.trim();
+      if (!type) return;
+      if (type.length > 80) return banner('The building type name must be 80 characters or fewer.');
+      const existing = Array.from(document.querySelectorAll('input[name="pPropertyType"]'))
+        .map((input) => input.value);
+      if (existing.some((item) => item.toLowerCase() === type.toLowerCase())) {
+        return banner('That building type is already selected.');
+      }
+      const label = document.createElement('label');
+      label.className = 'flex items-center gap-2 text-sm';
+      const checkbox = document.createElement('input');
+      checkbox.type = 'checkbox';
+      checkbox.name = 'pPropertyType';
+      checkbox.value = type;
+      checkbox.checked = true;
+      checkbox.addEventListener('change', window.refreshNewPricing);
+      label.append(checkbox, document.createTextNode(` ${type}`));
+      document.getElementById('newPropertyTypes').append(label);
+      window.refreshNewPricing();
+    };
+
+    window.refreshEditPricing = (id) => {
+      const containerId = `editRentPricing-${id}`;
+      pricingDrafts[containerId] ||= {};
+      Object.assign(pricingDrafts[containerId], readPricingEditor(containerId));
+      const selected = selectedPropertyTypes(`input[name="editPropertyType-${id}"]`);
+      renderPricingEditor(containerId, selected, pricingDrafts[containerId]);
+    };
+
+    window.openContactModal = () => {
+      const modal = document.getElementById('contactModal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    };
+
+    window.closeContactModal = () => {
+      const modal = document.getElementById('contactModal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    };
+
+    function propertyTypesFor(house) {
+      try {
+        const parsed = JSON.parse(house.property_types_json || '[]');
+        if (Array.isArray(parsed) && parsed.length) return parsed;
+      } catch {
+        // Fall back to the legacy single property type.
+      }
+      return house.property_type ? [house.property_type] : [];
+    }
+
+    function selectedPropertyTypes(selector) {
+      return Array.from(document.querySelectorAll(selector))
+        .filter((input) => input.checked)
+        .map((input) => input.value);
+    }
+
+    function hasCookieChoice() {
+      return document.cookie.split(';').some((item) => item.trim().startsWith('hh_cookie_consent='))
+        || localStorage.getItem('hh_cookie_consent') === 'rejected';
+    }
+
+    window.saveCookieChoice = (choice) => {
+      const notice = document.getElementById('cookieNotice');
+      if (choice === 'accepted') {
+        const secure = location.protocol === 'https:' ? '; Secure' : '';
+        document.cookie = `hh_cookie_consent=accepted; Max-Age=31536000; Path=/; SameSite=Lax${secure}`;
+        localStorage.removeItem('hh_cookie_consent');
+      } else {
+        document.cookie = 'hh_cookie_consent=; Max-Age=0; Path=/; SameSite=Lax';
+        localStorage.setItem('hh_cookie_consent', 'rejected');
+      }
+      notice.classList.add('hidden');
+    };
+
+    async function runWithButtonFeedback(btn, fn, busyLabel = 'Working...', doneLabel = null) {
+      if (!btn) return fn();
+      const origText = btn.textContent;
+      btn.disabled = true;
+      btn.textContent = busyLabel;
+      try {
+        return await fn();
+      } catch (error) {
+        if (!document.getElementById('paymentModal').classList.contains('hidden')) {
+          document.getElementById('payStatus').textContent = publicPaymentMessage(error.message);
+        } else if (!document.getElementById('authModal').classList.contains('hidden')) {
+          setAuthNotice(error.message || 'The request failed. Please try again.');
+        } else {
+          banner(error.message || 'The request failed. Please try again.');
+        }
+        return null;
+      } finally {
+        btn.disabled = false;
+        btn.textContent = doneLabel || origText;
+        if (doneLabel) {
+          setTimeout(() => { btn.textContent = origText; }, 1200);
+        }
+      }
+    }
+
+    window.togglePassVisibility = (inputId, btn) => {
+      const inp = document.getElementById(inputId);
+      if (!inp) return;
+      const show = inp.type === 'password';
+      inp.type = show ? 'text' : 'password';
+      if (btn) btn.textContent = show ? 'Hide' : 'View';
+    };
+
+    function authHeaders(extra = {}) {
+      return {
+        ...extra,
+        ...(userToken ? { Authorization: `Bearer ${userToken}` } : {}),
+      };
+    }
+
+    function banner(msg) {
+      document.getElementById('bannerMsg').textContent = msg;
+      document.getElementById('bannerWrap').classList.remove('hidden');
+    }
+    function escapeHtml(value) {
+      return String(value ?? '').replace(/[&<>"']/g, (character) => ({
+        '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;',
+      })[character]);
+    }
+    function setAuthNotice(message, type = 'error') {
+      const notice = document.getElementById('authMessage');
+      notice.textContent = message;
+      notice.className = `rounded-lg border px-3 py-2 text-sm ${type === 'success' ? 'border-emerald-300 bg-emerald-50 text-emerald-900' : 'border-red-300 bg-red-50 text-red-900'}`;
+    }
+    function recoveryMessage(message, fallback = 'Could not complete password recovery. Please try again.') {
+      return String(message || fallback).replace(/firebase/gi, 'account service');
+    }
+    function publicPaymentMessage(message, fallback = 'The payment request failed. Please try again.') {
+      return String(message || fallback).replace(/payhero/gi, 'payment provider');
+    }
+    function clearAuthNotice() {
+      const notice = document.getElementById('authMessage');
+      notice.textContent = '';
+      notice.className = 'hidden rounded-lg border px-3 py-2 text-sm';
+    }
+    window.hideBanner = () => document.getElementById('bannerWrap').classList.add('hidden');
+
+    window.openSupportPage = () => {
+      window.pay('SUPPORT_LODORA', null, null, null, null, null,
+        'Choose an amount to support Lodora. An M-Pesa prompt will be sent to your phone.');
+    };
+
+    window.openCoffeePayment = () => {
+      window.pay('COFFEE', null, null, null, null, null,
+        'Buy Lodora a cup of coffee. Choose an amount and we’ll send an M-Pesa prompt.');
+    };
+
+    window.captureLocation = (target, propertyId = '') => {
+      if (!navigator.geolocation) return banner('Location is not available in this browser.');
+      const status = document.getElementById(target === 'new' ? 'newLocationStatus' : `editLocationStatus-${propertyId}`);
+      if (status) status.textContent = 'Waiting for location permission…';
+      navigator.geolocation.getCurrentPosition(
+        ({ coords }) => {
+          if (target === 'new') {
+            document.getElementById('pLat').value = coords.latitude;
+            document.getElementById('pLng').value = coords.longitude;
+            document.getElementById('newLocationStatus').textContent = `Location pinned (${coords.latitude.toFixed(5)}, ${coords.longitude.toFixed(5)}).`;
+          } else {
+            const button = document.getElementById(`editLocationButton-${propertyId}`);
+            button.dataset.lat = coords.latitude;
+            button.dataset.lng = coords.longitude;
+            document.getElementById(`editLocationStatus-${propertyId}`).textContent = 'Location pin captured. Save changes to update it.';
+          }
+        },
+        (error) => {
+          const messages = {
+            1: 'Location permission was denied. Allow location access in browser settings to pin this post.',
+            2: 'Your location could not be determined. Try again or move to an area with a better signal.',
+            3: 'Location request timed out. Please try again.',
+          };
+          if (status) status.textContent = messages[error.code] || 'Could not get your location.';
+        },
+        { enableHighAccuracy: true, timeout: 15000, maximumAge: 0 },
+      );
+    };
+
+    window.openCommentModal = () => {
+      const m = document.getElementById('commentModal');
+      m.classList.remove('hidden'); m.classList.add('flex');
+    };
+    window.closeCommentModal = () => {
+      const m = document.getElementById('commentModal');
+      m.classList.add('hidden'); m.classList.remove('flex');
+    };
+
+    window.submitCommentAlert = async (e) => {
+      e.preventDefault();
+      const btn = e.submitter;
+      await runWithButtonFeedback(btn, async () => {
+        const res = await fetch(`${API_URL}/api/alerts/comment`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            sender_name: document.getElementById('cmtName').value.trim(),
+            sender_email: document.getElementById('cmtEmail').value.trim(),
+            message: document.getElementById('cmtMessage').value.trim(),
+          }),
+        });
+        const data = await res.json();
+        banner(data.message || 'Alert sent');
+        if (data.success) {
+          e.target.reset();
+          closeCommentModal();
+        }
+      }, 'Sending...', 'Sent');
+    };
+
+    function openAuthModal() {
+      const m = document.getElementById('authModal');
+      m.classList.remove('hidden'); m.classList.add('flex');
+      document.getElementById('authStandardPanel').classList.remove('hidden');
+      document.getElementById('authForgotPanel').classList.add('hidden');
+      document.getElementById('suspendedPanel').classList.add('hidden');
+      document.getElementById('authCloseButton').classList.remove('hidden');
+      document.getElementById('authTitle').textContent = 'Your account';
+      clearAuthNotice();
+      setAuthMode(authMode);
+    }
+    window.openAccountAccess = () => {
+      authMode = 'login';
+      openAuthModal();
+    };
+
+    window.showForgotPassword = () => {
+      const email = document.getElementById('authEmail').value.trim();
+      if (email) document.getElementById('fpEmail').value = email;
+      document.getElementById('authStandardPanel').classList.add('hidden');
+      document.getElementById('authForgotPanel').classList.remove('hidden');
+      document.getElementById('suspendedPanel').classList.add('hidden');
+      document.getElementById('authTitle').textContent = 'Password recovery';
+      clearAuthNotice();
+    };
+
+    window.showAccountLogin = () => {
+      document.getElementById('authForgotPanel').classList.add('hidden');
+      document.getElementById('authStandardPanel').classList.remove('hidden');
+      document.getElementById('authTitle').textContent = 'Your account';
+      clearAuthNotice();
+    };
+
+    function showSuspensionReview(email) {
+      document.getElementById('authStandardPanel').classList.add('hidden');
+      document.getElementById('authForgotPanel').classList.add('hidden');
+      document.getElementById('suspendedPanel').classList.remove('hidden');
+      document.getElementById('authTitle').textContent = 'Account review';
+      document.getElementById('authCloseButton').classList.add('hidden');
+      document.getElementById('suspensionEmail').value = email;
+      document.getElementById('suspensionMessage').value = '';
+      clearAuthNotice();
+    }
+
+    window.setAuthMode = (mode) => {
+      authMode = mode === 'signup' ? 'signup' : 'login';
+      const signup = authMode === 'signup';
+      document.getElementById('authName').classList.toggle('hidden', !signup);
+      document.getElementById('authPhone').classList.toggle('hidden', !signup);
+      document.getElementById('authName').required = signup;
+      document.getElementById('authPhone').required = signup;
+      document.getElementById('authSubmitBtn').textContent = signup ? 'Create account' : 'Log in';
+      document.getElementById('authSubmitBtn').className = `w-full py-2 rounded-lg text-white text-sm font-semibold ${signup ? 'bg-emerald-600' : 'bg-slate-900'}`;
+      document.getElementById('authLoginModeBtn').className = `py-2 rounded-lg text-sm font-semibold ${signup ? 'border' : 'bg-slate-900 text-white'}`;
+      document.getElementById('authSignupModeBtn').className = `py-2 rounded-lg text-sm font-semibold ${signup ? 'bg-emerald-600 text-white' : 'border'}`;
+    };
+    window.closeAuthModal = () => {
+      const m = document.getElementById('authModal');
+      m.classList.add('hidden'); m.classList.remove('flex');
+    };
+
+    function completeSession(u, token) {
+      user = u;
+      userToken = token;
+      localStorage.setItem('hh_auth_token', userToken);
+      closeAuthModal();
+      refreshNav();
+      showUserPortal();
+    }
+
+    window.handleEmailAuth = async (e) => {
+      e.preventDefault();
+      const btn = e.submitter;
+      const mode = authMode;
+      await runWithButtonFeedback(btn, async () => {
+        const firebase = window.lodoraFirebase;
+        if (!firebase) throw new Error('Firebase sign-in is still loading. Please try again.');
+        const fullName = document.getElementById('authName').value.trim();
+        const phone = document.getElementById('authPhone').value.trim();
+        const email = document.getElementById('authEmail').value.trim();
+        const password = document.getElementById('authPassword').value;
+        try {
+          if (mode === 'signup') {
+            const credential = await firebase.createUserWithEmailAndPassword(firebase.auth, email, password);
+            await firebase.updateProfile(credential.user, { displayName: fullName });
+            await firebase.sendEmailVerification(credential.user);
+            await firebase.signOut();
+            setAuthNotice('Account created. Open the verification link sent to your email, then sign in.', 'success');
+            return;
+          }
+          const credential = await firebase.signInWithEmailAndPassword(firebase.auth, email, password);
+          if (!credential.user.emailVerified) {
+            await firebase.sendEmailVerification(credential.user);
+            await firebase.signOut();
+            setAuthNotice('Please verify your email first. We sent a fresh verification link.', 'error');
+            return;
+          }
+          await establishFirebaseSession(credential.user, fullName, phone);
+        } catch (error) {
+          if (mode === 'login' && ['auth/invalid-credential', 'auth/user-not-found'].includes(error.code)) {
+            const response = await fetch(`${API_URL}/api/auth/login`, {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({ email, password }),
+            });
+            const data = await response.json();
+            if (response.status === 403 && data.code === 'ACCOUNT_SUSPENDED') {
+              showSuspensionReview(email);
+              return;
+            }
+            if (response.ok && data.success) {
+              completeSession(data.data.user, data.data.token);
+              return;
+            }
+            setAuthNotice(data.message || 'Email or password is incorrect.');
+            return;
+          }
+          if (mode === 'signup' && error.code === 'auth/operation-not-allowed') {
+            const response = await fetch(`${API_URL}/api/auth/register`, {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({ email, full_name: fullName, phone, password }),
+            });
+            const data = await response.json();
+            if (response.ok && data.success) {
+              completeSession(data.data.user, data.data.token);
+              return;
+            }
+            setAuthNotice(data.message || 'Could not create the account.');
+            return;
+          }
+          const messages = {
+            'auth/email-already-in-use': 'This email already has a Firebase account. Sign in instead.',
+            'auth/invalid-credential': 'Email or password is incorrect.',
+            'auth/invalid-email': 'Enter a valid email address.',
+            'auth/weak-password': 'Choose a password with at least 6 characters.',
+            'auth/too-many-requests': 'Too many attempts. Wait a little and try again.',
+            'auth/popup-closed-by-user': 'Google sign-in was cancelled.',
+          };
+          setAuthNotice(messages[error.code] || error.message || 'Firebase authentication failed.');
+        }
+      }, mode === 'signup' ? 'Creating...' : 'Logging in...');
+    };
+
+    async function establishFirebaseSession(firebaseUser, fullName = '', phone = '') {
+      const idToken = await firebaseUser.getIdToken(true);
+      const response = await fetch(`${API_URL}/api/auth/firebase-session`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          id_token: idToken,
+          full_name: fullName || firebaseUser.displayName || '',
+          phone,
+        }),
+      });
+      const data = await response.json();
+      if (response.status === 403 && data.code === 'ACCOUNT_SUSPENDED') {
+        await window.lodoraFirebase.signOut();
+        showSuspensionReview(data.email || firebaseUser.email || '');
+        return;
+      }
+      if (!response.ok || !data.success) {
+        await window.lodoraFirebase.signOut();
+        throw new Error(data.message || 'Could not connect your Firebase account to Lodora.');
+      }
+      completeSession(data.data.user, data.data.token);
+    }
+
+    window.signInWithGoogle = async () => {
+      const firebase = window.lodoraFirebase;
+      if (!firebase) return setAuthNotice('Firebase sign-in is still loading. Please try again.');
+      await runWithButtonFeedback(document.querySelector('[onclick="signInWithGoogle()"]'), async () => {
+        try {
+          const credential = await firebase.signInWithPopup();
+          await establishFirebaseSession(
+            credential.user,
+            credential.user.displayName || '',
+            document.getElementById('authPhone').value.trim(),
+          );
+        } catch (error) {
+          const messages = {
+            'auth/popup-closed-by-user': 'Google sign-in was cancelled.',
+            'auth/popup-blocked': 'Allow pop-ups for this site and try Google sign-in again.',
+            'auth/account-exists-with-different-credential': 'This email is already registered with another sign-in method.',
+          };
+          setAuthNotice(messages[error.code] || error.message || 'Google sign-in failed.');
+        }
+      }, 'Connecting...');
+    };
+
+    window.sendSuspensionReview = async (event) => {
+      event.preventDefault();
+      await runWithButtonFeedback(event.submitter, async () => {
+        const res = await fetch(`${API_URL}/api/auth/suspension-review`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            email: document.getElementById('suspensionEmail').value,
+            message: document.getElementById('suspensionMessage').value.trim(),
+          }),
+        });
+        const data = await res.json();
+        if (!res.ok || !data.success) {
+          setAuthNotice(data.message || 'Could not send your review request.');
+          return;
+        }
+        setAuthNotice(data.message, 'success');
+        document.getElementById('suspensionMessage').value = '';
+      }, 'Sending...');
+    };
+
+    window.requestResetCode = async (btn) => {
+      await runWithButtonFeedback(btn, async () => {
+        const email = (document.getElementById('fpEmail').value || document.getElementById('authEmail').value).trim();
+        if (!email) return setAuthNotice('Enter your account email first.');
+        try {
+          await window.lodoraFirebase.sendPasswordResetEmail(window.lodoraFirebase.auth, email);
+          setAuthNotice('Password reset link sent. Check your email and follow the instructions.', 'success');
+        } catch {
+          setAuthNotice('We could not send a reset link. Check the email address and try again.');
+        }
+      }, 'Sending link...');
+    };
+
+    window.requestLegacyResetCode = async (btn) => {
+      await runWithButtonFeedback(btn, async () => {
+        const email = (document.getElementById('fpEmail').value || document.getElementById('authEmail').value).trim();
+        if (!email) return setAuthNotice('Enter your account email first.');
+        document.getElementById('fpEmail').value = email;
+        const response = await fetch(`${API_URL}/api/auth/forgot-password/request`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ email }),
+        });
+        const data = await response.json();
+        setAuthNotice(recoveryMessage(data.message, 'Could not request a reset code.'), response.ok && data.success ? 'success' : 'error');
+        if (response.ok && data.success) {
+          document.getElementById('fpCodeStep').classList.remove('hidden');
+          document.getElementById('fpPasswordStep').classList.add('hidden');
+        }
+      }, 'Sending code...');
+    };
+
+    window.verifyResetCode = async (btn) => {
+      await runWithButtonFeedback(btn, async () => {
+        const email = document.getElementById('fpEmail').value.trim();
+        const code = document.getElementById('fpCode').value.trim();
+        if (!email || !code) return setAuthNotice('Enter your email and the code sent to it.');
+        const res = await fetch(`${API_URL}/api/auth/forgot-password/verify`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ email, code }),
+        });
+        const data = await res.json();
+        if (!res.ok || !data.success) return setAuthNotice(recoveryMessage(data.message, 'The verification code is invalid.'));
+        document.getElementById('fpPasswordStep').classList.remove('hidden');
+        document.getElementById('fpNewPass').focus();
+        setAuthNotice('Code verified. Choose a new password.', 'success');
+      }, 'Verifying...', 'Verified');
+    };
+
+    window.confirmResetWithCode = async (btn) => {
+      await runWithButtonFeedback(btn, async () => {
+        const email = document.getElementById('fpEmail').value.trim();
+        const code = document.getElementById('fpCode').value.trim();
+        const new_password = document.getElementById('fpNewPass').value;
+
+        const res = await fetch(`${API_URL}/api/auth/forgot-password/reset`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ email, code, new_password }),
+        });
+        const data = await res.json();
+        setAuthNotice(recoveryMessage(data.message, 'Password reset response'), res.ok && data.success ? 'success' : 'error');
+        if (res.ok && data.success) {
+          document.getElementById('fpCode').value = '';
+          document.getElementById('fpNewPass').value = '';
+          document.getElementById('fpCodeStep').classList.add('hidden');
+          document.getElementById('fpPasswordStep').classList.add('hidden');
+        }
+      }, 'Updating...', 'Updated');
+    };
+
+    function refreshNav() {
+      const dashBtn = document.getElementById('myDashboardBtn');
+      const outBtn = document.getElementById('signOutBtn');
+      const accountBtn = document.getElementById('accountAccessBtn');
+      const isSignedIn = Boolean(user && user.id);
+      document.getElementById('headerContactBtn').classList.toggle('hidden', isSignedIn);
+      document.getElementById('footerContactBtn').classList.toggle('hidden', isSignedIn);
+      document.getElementById('portalContactSection').classList.toggle('hidden', isSignedIn || !portalHasLoaded);
+      if (isSignedIn) {
+        accountBtn.classList.add('hidden');
+        dashBtn.classList.remove('hidden');
+        dashBtn.textContent = `My Listings (${user.full_name})`;
+        outBtn.classList.remove('hidden');
+        document.getElementById('accountBadge').textContent = `${user.email}`;
+        document.getElementById('uName').value = user.full_name || '';
+        document.getElementById('uCall').value = user.call_phone || user.phone || '';
+        document.getElementById('uWa').value = user.whatsapp_phone || user.phone || '';
+        document.getElementById('payPhone').value = user.call_phone || user.phone || '';
+      } else {
+        accountBtn.classList.remove('hidden');
+        dashBtn.classList.add('hidden');
+        outBtn.classList.add('hidden');
+      }
+    }
+
+    window.showPublicBrowse = () => {
+      document.getElementById('publicSection').classList.remove('hidden');
+      document.getElementById('userPortal').classList.add('hidden');
+      loadHouses().catch((error) => banner(error.message || 'Could not load houses.'));
+    };
+
+    window.showUserPortal = () => {
+      if (!user || !user.id) return openAuthModal();
+      document.getElementById('publicSection').classList.add('hidden');
+      document.getElementById('userPortal').classList.remove('hidden');
+      loadUserPortal().catch((error) => banner(error.message || 'Could not load your account.'));
+    };
+
+    window.handlePostHouseClick = () => {
+      if (user && user.id) return showUserPortal();
+      openAuthModal();
+    };
+
+    window.handleSignOut = () => {
+      window.lodoraFirebase?.signOut().catch((error) => console.warn('Firebase sign-out failed:', error));
+      user = null;
+      userToken = '';
+      portalHasLoaded = false;
+      localStorage.removeItem('hh_auth_token');
+      refreshNav();
+      showPublicBrowse();
+    };
+
+    function compressImageFile(file) {
+      return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = () => {
+          const img = new Image();
+          img.onload = () => {
+            let { width, height } = img;
+            const ratio = Math.min(COMPRESS_CONFIG.maxWidth / width, COMPRESS_CONFIG.maxHeight / height, 1);
+            width = Math.round(width * ratio);
+            height = Math.round(height * ratio);
+            const canvas = document.createElement('canvas');
+            canvas.width = width;
+            canvas.height = height;
+            const ctx = canvas.getContext('2d');
+            ctx.drawImage(img, 0, 0, width, height);
+            resolve(canvas.toDataURL(COMPRESS_CONFIG.mimeType, COMPRESS_CONFIG.quality));
+          };
+          img.onerror = reject;
+          img.src = reader.result;
+        };
+        reader.onerror = reject;
+        reader.readAsDataURL(file);
+      });
+    }
+
+    window.handleNewPostFiles = async (e) => {
+      const files = Array.from(e.target.files || []);
+      for (const f of files) {
+        if (newPostImages.length >= 3) {
+          banner('New listings include up to 3 free photos. You can pay to add a fourth photo after posting.');
+          break;
+        }
+        const compressed = await compressImageFile(f);
+        newPostImages.push(compressed);
+      }
+      e.target.value = '';
+      renderNewPostPreviews();
+    };
+
+    window.makeNewCover = (idx) => {
+      if (idx <= 0 || idx >= newPostImages.length) return;
+      const [chosen] = newPostImages.splice(idx, 1);
+      newPostImages.unshift(chosen);
+      renderNewPostPreviews();
+    };
+
+    window.deleteNewPhoto = (idx) => {
+      newPostImages.splice(idx, 1);
+      renderNewPostPreviews();
+    };
+
+    function renderNewPostPreviews() {
+      const box = document.getElementById('newPostPhotoPreviews');
+      box.innerHTML = newPostImages.map((src, i) => `
+        <div class="relative border rounded-lg p-1 bg-slate-50 w-28 space-y-1">
+          <img src="${src}" class="w-full h-20 object-cover rounded cursor-pointer" onclick="makeNewCover(${i})" title="Click to set as main photo" />
+          <div class="flex justify-between items-center text-[10px]">
+            <button type="button" onclick="makeNewCover(${i})" class="font-semibold text-emerald-700">${i === 0 ? 'Cover' : 'Set Main'}</button>
+            <button type="button" onclick="deleteNewPhoto(${i})" class="text-red-600 font-bold">Delete</button>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    function rentLinesFor(h) {
+      const pricing = rentPricingFor(h);
+      return propertyTypesFor(h).map((type) => {
+        const rate = pricing[type] || {};
+        const price = Number(rate.price ?? rate.rent_amount ?? h.min_rent ?? h.monthly_rent ?? 0);
+        const period = rate.rent_period || rate.period || h.rent_period || 'MONTH';
+        const days = Number(rate.rent_period_days ?? rate.period_days ?? 1);
+        const periodLabel = period === 'DAY'
+          ? (days === 7 ? 'per week' : days > 1 ? `every ${days} days` : 'per day')
+          : `per ${({ NIGHT: 'night', MONTH: 'month', YEAR: 'year' }[period] || 'month')}`;
+        return `${escapeHtml(type)}: KES ${price.toLocaleString()} ${periodLabel}`;
+      });
+    }
+
+    function rentDetailsFor(h) {
+      const pricing = rentPricingFor(h);
+      return propertyTypesFor(h).map((type) => {
+        const rate = pricing[type] || {};
+        const price = Number(rate.price ?? rate.rent_amount ?? h.min_rent ?? h.monthly_rent ?? 0);
+        const period = rate.rent_period || rate.period || h.rent_period || 'MONTH';
+        const days = Number(rate.rent_period_days ?? rate.period_days ?? 1);
+        const periodLabel = period === 'DAY'
+          ? (days === 7 ? 'per week' : days > 1 ? `every ${days} days` : 'per day')
+          : `per ${({ NIGHT: 'night', MONTH: 'month', YEAR: 'year' }[period] || 'month')}`;
+        return {
+          type,
+          priceText: `KES ${price.toLocaleString()} ${periodLabel}`,
+          availabilityStatus: rate.availability_status === 'OCCUPIED' ? 'OCCUPIED' : 'AVAILABLE',
+        };
+      });
+    }
+
+    function formatRentLabel(h) {
+      return rentLinesFor(h).join(' · ');
+    }
+
+    function daysRemaining(expiresAt) {
+      return Math.max(0, Math.ceil((new Date(expiresAt).getTime() - Date.now()) / 86400000));
+    }
+
+    function buildGoogleMapsUrl(h) {
+      if (h.pin_lat && h.pin_lng) {
+        return `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(`${h.pin_lat},${h.pin_lng}`)}`;
+      }
+      const query = [h.pin_label, h.estate, h.town, h.county].filter(Boolean).join(', ');
+      return `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(query || 'Kenya')}`;
+    }
+
+    window.toggleMobileNav = () => {
+      const nav = document.getElementById('mainNav');
+      const button = document.getElementById('mobileNavToggle');
+      const open = nav.classList.toggle('mobile-open');
+      button.setAttribute('aria-expanded', String(open));
+      button.setAttribute('aria-label', open ? 'Close menu' : 'Open menu');
+      button.textContent = open ? '✕' : '☰';
+    };
+
+    window.openReferralLink = () => {
+      window.open('https://house.stackcrafts.com', '_blank', 'noopener,noreferrer');
+    };
+
+    window.trackListingActivity = (propertyId, activityType) => {
+      const headers = authHeaders({ 'Content-Type': 'application/json' });
+      fetch(`${API_URL}/api/properties/${encodeURIComponent(propertyId)}/activity`, {
+        method: 'POST',
+        headers,
+        body: JSON.stringify({ activity_type: activityType }),
+        keepalive: true,
+      }).catch((error) => console.warn('Listing activity could not be recorded.', error));
+    };
+
+    window.loadHouses = async (btn) => {
+      const exec = async () => {
+        const params = new URLSearchParams();
+        const q = document.getElementById('qInput').value.trim();
+        const owner_name = document.getElementById('ownerSearchInput').value.trim();
+        const property_type = document.getElementById('typeFilterInput').value;
+        const min_rent = document.getElementById('minRentInput').value.trim();
+        const max_rent = document.getElementById('maxRentInput').value.trim();
+        const sort = document.getElementById('sortInput').value;
+
+        if (q) params.set('q', q);
+        if (owner_name) params.set('owner_name', owner_name);
+        if (property_type) params.set('property_type', property_type);
+        if (min_rent) params.set('min_rent', min_rent);
+        if (max_rent) params.set('max_rent', max_rent);
+        if (sort) params.set('sort', sort);
+
+        if (searchController) searchController.abort();
+        searchController = new AbortController();
+        const requestSequence = ++searchSequence;
+        const container = document.getElementById('housesList');
+        container.setAttribute('aria-busy', 'true');
+        container.innerHTML = '<div id="initialListingsMessage" class="col-span-full rounded-xl p-8 text-center shadow-sm"><span class="listing-loader" aria-hidden="true"></span><span>Loading available listings…</span></div>';
+        const res = await fetch(`${API_URL}/api/properties?${params.toString()}`, { signal: searchController.signal });
+        if (requestSequence !== searchSequence) return;
+        const data = await res.json();
+        if (!res.ok || !data.success) throw new Error(data.message || 'Could not load listings.');
+        allHouses = data.data || [];
+        container.setAttribute('aria-busy', 'false');
+
+        if (!allHouses.length) {
+          container.innerHTML = `<div class="col-span-full bg-white p-8 rounded-xl border text-center text-slate-500">No approved houses match your search.</div>`;
+          return;
+        }
+
+        container.innerHTML = allHouses.map((h) => {
+          const waText = encodeURIComponent(`Hello, I saw "${h.title}" on Lodora. Is it available?`);
+          const typeRates = rentDetailsFor(h);
+          const contacts = unlockedContacts[h.id] || h;
+          const hasContact = Boolean(contacts.contact_phone && contacts.contact_whatsapp);
+          const sponsored = h.priority_expires_at && new Date(h.priority_expires_at).getTime() > Date.now();
+          const locationUnlocked = Boolean(contacts.contact_phone || contacts.pin_lat && contacts.pin_lng) || !h.contact_locked;
+          return `
+            <article class="bg-white rounded-xl border overflow-hidden shadow-sm flex flex-col justify-between">
+              <div>
+                <img src="${h.cover_image || 'https://placehold.co/600x400?text=House'}" alt="${h.title}" loading="lazy" decoding="async" class="w-full h-44 object-cover" />
+                <div class="p-4 space-y-1">
+                  ${sponsored ? `<span class="inline-flex rounded-full bg-amber-100 px-2 py-1 text-[10px] font-bold uppercase text-amber-900">Sponsored · ${escapeHtml(h.priority_label || 'Priority')}</span>` : ''}
+                  <span class="text-xs font-semibold uppercase text-emerald-700">${propertyTypesFor(h).map(escapeHtml).join(' · ')}</span>
+                  <h3 class="font-bold text-lg">${h.title}</h3>
+                  <button type="button" data-owner="${h.owner_name}" class="owner-filter-btn text-xs text-blue-700 underline font-medium">
+                    Owner/Agent: ${h.owner_name}
+                  </button>
+                  <p class="text-sm text-slate-600">${[h.estate, h.town, h.county].filter(Boolean).join(', ')}</p>
+                  <div class="mt-2 space-y-1" aria-label="Prices and availability by type">
+                    ${typeRates.map((rate) => `<p class="text-sm"><strong>${rate.type}:</strong> ${rate.priceText} <span class="font-semibold ${rate.availabilityStatus === 'OCCUPIED' ? 'text-amber-700' : 'text-emerald-700'}">${rate.availabilityStatus === 'OCCUPIED' ? 'Occupied' : 'Available'}</span></p>`).join('')}
+                  </div>
+                </div>
+              </div>
+              <div class="p-4 pt-0 space-y-2">
+                <div class="flex gap-2">
+                  ${hasContact ? `<a href="tel:+${contacts.contact_phone}" onclick="trackListingActivity('${h.id}', 'CALL')" class="flex-1 text-center py-2 rounded-lg bg-slate-900 text-white text-sm font-medium">Call</a>
+                  <a href="https://wa.me/${contacts.contact_whatsapp}?text=${waText}" onclick="trackListingActivity('${h.id}', 'WHATSAPP')" target="_blank" rel="noreferrer" class="flex-1 text-center py-2 rounded-lg bg-green-600 text-white text-sm font-medium">WhatsApp</a>` : `
+                  <button type="button" onclick="unlockListingContact('${h.id}', this, 'CONTACT_UNLOCK')" class="w-full rounded-lg bg-amber-500 py-2 text-sm font-semibold text-slate-950">
+                    Unlock contact & exact location · KES ${Number(h.contact_unlock_price || 20).toLocaleString()}
+                  </button>`}
+                </div>
+                <div class="flex gap-2">
+                  ${locationUnlocked
+                    ? `<a href="${buildGoogleMapsUrl(contacts)}" onclick="trackListingActivity('${h.id}', 'LOCATION_PIN')" target="_blank" rel="noreferrer" class="flex-1 text-center py-1.5 rounded-lg bg-blue-50 text-blue-800 border border-blue-200 text-xs font-semibold">Location Pin</a>`
+                    : `<button type="button" onclick="unlockListingContact('${h.id}', this, 'LOCATION_PIN')" class="flex-1 rounded-lg bg-blue-50 py-1.5 text-xs font-semibold text-blue-800">Unlock exact location · KES ${Number(h.contact_unlock_price || 20).toLocaleString()}</button>`}
+                  <button type="button" data-id="${h.id}" class="view-house-btn flex-1 py-1.5 rounded-lg border text-xs font-medium">
+                    View Photos & More
+                  </button>
+                </div>
+              </div>
+            </article>
+          `;
+        }).join('');
+
+        document.querySelectorAll('.owner-filter-btn').forEach((b) => {
+          b.addEventListener('click', () => {
+            document.getElementById('ownerSearchInput').value = b.dataset.owner;
+            loadHouses();
+          });
+        });
+
+        document.querySelectorAll('.view-house-btn').forEach((b) => {
+          b.addEventListener('click', () => {
+            const found = allHouses.find((x) => x.id === b.dataset.id);
+            if (found) openModal(found);
+          });
+        });
+      };
+      if (btn) return runWithButtonFeedback(btn, exec, 'Searching...', 'Searched');
+      return exec().catch((error) => {
+        if (error.name === 'AbortError') return null;
+        const container = document.getElementById('housesList');
+        container.setAttribute('aria-busy', 'false');
+        if (!allHouses.length) {
+          container.innerHTML = `<div class="col-span-full rounded-xl border border-amber-300 bg-amber-50 p-8 text-center text-amber-900 shadow-sm">
+            <p class="font-semibold">${error.message || 'Could not load listings.'}</p>
+            <button type="button" onclick="loadHouses()" class="mt-3 rounded-lg border border-amber-400 bg-white px-4 py-2 text-sm font-semibold">Try again</button>
+          </div>`;
+        }
+        banner(error.message || 'Could not load houses.');
+        return null;
+      });
+    };
+
+    function scheduleHouseSearch() {
+      clearTimeout(searchTimeout);
+      searchTimeout = setTimeout(() => loadHouses(), 300);
+    }
+
+    ['qInput', 'ownerSearchInput', 'minRentInput', 'maxRentInput'].forEach((id) => {
+      document.getElementById(id).addEventListener('input', scheduleHouseSearch);
+    });
+    ['typeFilterInput', 'sortInput'].forEach((id) => {
+      document.getElementById(id).addEventListener('change', scheduleHouseSearch);
+    });
+
+    function renderModalContact(h) {
+      const contacts = unlockedContacts[h.id] || h;
+      const hasContact = Boolean(contacts.contact_phone && contacts.contact_whatsapp);
+      const callLink = document.getElementById('modalCall');
+      const whatsappLink = document.getElementById('modalWa');
+      const unlockButton = document.getElementById('modalUnlockContact');
+      const locationButton = document.getElementById('modalMapPinBtn');
+      callLink.classList.toggle('hidden', !hasContact);
+      whatsappLink.classList.toggle('hidden', !hasContact);
+      unlockButton.classList.toggle('hidden', hasContact || !h.contact_locked);
+      unlockButton.textContent = `Unlock contact & exact location · KES ${Number(h.contact_unlock_price || 20).toLocaleString()}`;
+      locationButton.classList.toggle('hidden', Boolean(h.contact_locked));
+      locationButton.href = buildGoogleMapsUrl(contacts);
+      if (hasContact) {
+        callLink.href = `tel:+${contacts.contact_phone}`;
+        whatsappLink.href = `https://wa.me/${contacts.contact_whatsapp}`;
+        callLink.setAttribute('onclick', `trackListingActivity('${h.id}', 'CALL')`);
+        whatsappLink.setAttribute('onclick', `trackListingActivity('${h.id}', 'WHATSAPP')`);
+      }
+    }
+
+    async function openModal(h) {
+      reportHouseId = h.id;
+      document.getElementById('modalTitle').textContent = h.title;
+      document.getElementById('modalOwnerRow').textContent = `Owner / Agent: ${h.owner_name}`;
+      document.getElementById('modalType').textContent = rentDetailsFor(h)
+        .map((rate) => `${rate.type}: ${rate.availabilityStatus === 'OCCUPIED' ? 'Occupied' : 'Available'}`)
+        .join(' · ');
+      document.getElementById('modalRent').textContent = formatRentLabel(h);
+      document.getElementById('modalLoc').textContent = [h.pin_label, h.estate, h.town, h.county].filter(Boolean).join(', ');
+      document.getElementById('modalMapPinBtn').href = buildGoogleMapsUrl(h);
+      renderModalContact(h);
+
+      const requestedHouseId = h.id;
+      const m = document.getElementById('houseModal');
+      m.classList.remove('hidden'); m.classList.add('flex');
+      document.getElementById('modalDesc').textContent = 'Loading listing details…';
+      document.getElementById('modalTargetTenants').textContent = '';
+      document.getElementById('modalMainImg').src = h.cover_image || 'https://placehold.co/600x400?text=House';
+      document.getElementById('modalThumbBar').textContent = '';
+
+      try {
+        const res = await fetch(`${API_URL}/api/properties/${encodeURIComponent(requestedHouseId)}`);
+        const response = await res.json();
+        if (!res.ok || !response.success) throw new Error(response.message || 'Could not load listing details.');
+        if (reportHouseId !== requestedHouseId) return;
+        h = response.data;
+      } catch (error) {
+        if (reportHouseId === requestedHouseId) {
+          banner(error.message || 'Could not load listing details.');
+          window.closeHouseModal();
+        }
+        return;
+      }
+
+      const imgs = JSON.parse(h.images_json || '[]');
+      document.getElementById('modalTitle').textContent = h.title;
+      document.getElementById('modalOwnerRow').textContent = `Owner / Agent: ${h.owner_name}`;
+      document.getElementById('modalType').textContent = rentDetailsFor(h)
+        .map((rate) => `${rate.type}: ${rate.availabilityStatus === 'OCCUPIED' ? 'Occupied' : 'Available'}`)
+        .join(' · ');
+      document.getElementById('modalRent').textContent = formatRentLabel(h);
+      document.getElementById('modalLoc').textContent = [h.pin_label, h.estate, h.town, h.county].filter(Boolean).join(', ');
+      document.getElementById('modalMapPinBtn').href = buildGoogleMapsUrl(h);
+      document.getElementById('modalDesc').textContent = h.description || '';
+      document.getElementById('modalTargetTenants').textContent = h.target_tenants_desc ? `Suitable for: ${h.target_tenants_desc}` : '';
+      renderModalContact(h);
+
+      const renderGallery = (activeIdx) => {
+        const chosen = imgs[activeIdx] || imgs[0] || 'https://placehold.co/600x400?text=No+Photo';
+        document.getElementById('modalMainImg').src = chosen;
+        document.getElementById('modalThumbBar').innerHTML = imgs.slice(1).map((src, idx) => `
+          <button type="button" class="px-2.5 py-1 rounded border text-xs font-semibold bg-slate-50" data-idx="${idx + 1}">
+            View Photo ${idx + 2}
+          </button>
+        `).join('');
+        document.querySelectorAll('#modalThumbBar button').forEach((b) => {
+          b.addEventListener('click', () => renderGallery(Number(b.dataset.idx)));
+        });
+      };
+      renderGallery(0);
+    }
+
+    window.closeHouseModal = () => {
+      const m = document.getElementById('houseModal');
+      m.classList.add('hidden'); m.classList.remove('flex');
+    };
+
+    window.sendReport = async (btn) => {
+      if (!reportHouseId) return;
+      await runWithButtonFeedback(btn, async () => {
+        const res = await fetch(`${API_URL}/api/properties/${reportHouseId}/report`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            reason: document.getElementById('reportReason').value,
+            details: document.getElementById('reportNote').value.trim(),
+          }),
+        });
+        const data = await res.json();
+        banner(data.message);
+        document.getElementById('reportNote').value = '';
+        closeHouseModal();
+      }, 'Reporting...', 'Reported');
+    };
+
+    window.savePhones = async (e) => {
+      e.preventDefault();
+      await runWithButtonFeedback(e.submitter, async () => {
+        const res = await fetch(`${API_URL}/api/user/contact-profile`, {
+          method: 'PUT',
+          headers: authHeaders({ 'Content-Type': 'application/json' }),
+          body: JSON.stringify({
+            full_name: document.getElementById('uName').value.trim(),
+            call_phone: document.getElementById('uCall').value.trim(),
+            whatsapp_phone: document.getElementById('uWa').value.trim(),
+          }),
+        });
+        const data = await res.json();
+        banner(data.message);
+        if (data.success) {
+          user = data.data;
+          refreshNav();
+        }
+      }, 'Saving...', 'Saved');
+    };
+
+    window.createHouse = async (e) => {
+      e.preventDefault();
+      const button = e.submitter || e.target.querySelector('button[type="submit"]');
+      const originalLabel = button.textContent;
+      const showSubmitResult = (message, isError = false) => {
+        button.textContent = message;
+        button.classList.toggle('bg-red-600', isError);
+        button.classList.toggle('bg-emerald-600', !isError);
+      };
+      button.disabled = true;
+      button.textContent = 'Submitting...';
+      try {
+        const propertyTypes = selectedPropertyTypes('input[name="pPropertyType"]');
+        if (!propertyTypes.length) throw new Error('Select at least one type available in this building.');
+        const rentPricing = readPricingEditor('newRentPricing');
+        for (const type of propertyTypes) {
+          if (!Number.isFinite(rentPricing[type]?.price) || rentPricing[type].price <= 0) {
+            throw new Error(`Enter a valid price for ${type}.`);
+          }
+          if (rentPricing[type].rent_period === 'DAY'
+            && (!Number.isInteger(rentPricing[type].rent_period_days)
+              || rentPricing[type].rent_period_days < 1 || rentPricing[type].rent_period_days > 365)) {
+            throw new Error(`Choose between 1 and 365 days for ${type}.`);
+          }
+        }
+        const res = await fetch(`${API_URL}/api/properties`, {
+          method: 'POST',
+          headers: authHeaders({ 'Content-Type': 'application/json' }),
+          body: JSON.stringify({
+            title: document.getElementById('pTitle').value.trim(),
+            property_type: propertyTypes[0],
+            property_types: propertyTypes,
+            rent_pricing: rentPricing,
+            county: document.getElementById('pCounty').value.trim(),
+            town: document.getElementById('pTown').value.trim(),
+            estate: document.getElementById('pEstate').value.trim(),
+            pin_lat: document.getElementById('pLat').value.trim(),
+            pin_lng: document.getElementById('pLng').value.trim(),
+            pin_label: document.getElementById('pPinLabel').value.trim(),
+            target_tenants_desc: document.getElementById('pTargetTenants').value.trim(),
+            description: document.getElementById('pDesc').value.trim(),
+            images: newPostImages.slice(0, 3),
+          }),
+        });
+        const data = await res.json();
+        if (!res.ok || !data.success) throw new Error(data.message || 'Could not submit listing.');
+        banner(data.message || 'Listing submitted successfully.');
+        e.target.reset();
+        newPostImages = [];
+        pricingDrafts.newRentPricing = {};
+        renderPricingEditor('newRentPricing', []);
+        renderNewPostPreviews();
+        showSubmitResult('Success: submitted');
+        loadUserPortal().catch((error) => banner(error.message || 'Could not refresh your listings.'));
+      } catch (error) {
+        showSubmitResult(`Error: ${error.message || 'Could not submit listing.'}`, true);
+        banner(error.message || 'Could not submit listing.');
+      } finally {
+        button.disabled = false;
+        if (button.textContent === 'Submitting...') button.textContent = originalLabel;
+      }
+    };
+
+    window.saveEditedHouse = async (id, btn, repost = false) => {
+      await runWithButtonFeedback(btn, async () => {
+        const keptImgs = Array.from(document.querySelectorAll(`.edit-kept-img[data-prop="${id}"]`)).map((el) => el.dataset.src);
+        if (!keptImgs.length) return banner('A listing must keep at least one photo.');
+        const propertyTypes = selectedPropertyTypes(`input[name="editPropertyType-${id}"]`);
+        if (!propertyTypes.length) return banner('Select at least one type available in this building.');
+        const rentPricing = readPricingEditor(`editRentPricing-${id}`);
+        const pinButton = document.getElementById(`editLocationButton-${id}`);
+        const res = await fetch(`${API_URL}/api/user/properties/${id}`, {
+          method: 'PUT',
+          headers: authHeaders({ 'Content-Type': 'application/json' }),
+          body: JSON.stringify({
+            title: document.getElementById(`edit-title-${id}`).value.trim(),
+            property_type: propertyTypes[0],
+            property_types: propertyTypes,
+            rent_pricing: rentPricing,
+            county: document.getElementById(`edit-county-${id}`).value.trim(),
+            town: document.getElementById(`edit-town-${id}`).value.trim(),
+            estate: document.getElementById(`edit-estate-${id}`).value.trim(),
+            pin_lat: pinButton.dataset.lat || pinButton.dataset.savedLat || '',
+            pin_lng: pinButton.dataset.lng || pinButton.dataset.savedLng || '',
+            pin_label: document.getElementById(`edit-pinlabel-${id}`).value.trim(),
+            target_tenants_desc: document.getElementById(`edit-tenants-${id}`).value.trim(),
+            description: document.getElementById(`edit-desc-${id}`).value.trim(),
+            kept_images: keptImgs,
+            repost,
+          }),
+        });
+        const data = await res.json();
+        banner(data.message || (data.success ? 'Property updated.' : 'Could not update property.'));
+        if (!res.ok || !data.success) return;
+        await loadUserPortal();
+        await loadHouses();
+      }, 'Saving...', 'Saved');
+    };
+
+    window.removeExistingPhoto = async (id, photoSrc, btn) => {
+      await runWithButtonFeedback(btn, async () => {
+        const currentImages = Array.from(document.querySelectorAll(`.edit-kept-img[data-prop="${id}"]`))
+          .map((el) => el.dataset.src);
+        if (currentImages.length <= 1) return banner('Keep at least one photo on every listing.');
+        const imgs = currentImages.filter((src) => src !== photoSrc);
+        if (imgs.length === currentImages.length) return banner('This photo is no longer in the listing. Refresh and try again.');
+        const res = await fetch(`${API_URL}/api/user/properties/${id}`, {
+          method: 'PUT',
+          headers: authHeaders({ 'Content-Type': 'application/json' }),
+          body: JSON.stringify({ kept_images: imgs }),
+        });
+        const data = await res.json();
+        banner(data.message || (data.success ? 'Photo deleted.' : 'Could not delete photo.'));
+        if (!res.ok || !data.success) return;
+        await loadUserPortal();
+      }, 'Deleting...', 'Deleted');
+    };
+
+    window.addFreePhotosToHouse = async (id, fileInput) => {
+      const files = Array.from(fileInput.files || []);
+      if (!files.length) return;
+      const button = fileInput.closest('label');
+      const currentImages = Array.from(document.querySelectorAll(`.edit-kept-img[data-prop="${id}"]`))
+        .map((element) => element.dataset.src);
+      const availableSlots = Math.max(0, 3 - currentImages.length);
+      if (files.length > availableSlots) {
+        banner(`You can add ${availableSlots} more free photo${availableSlots === 1 ? '' : 's'} to this listing.`);
+        fileInput.value = '';
+        return;
+      }
+      if (button) button.classList.add('pointer-events-none', 'opacity-60');
+      try {
+        const newImages = [];
+        for (const file of files) newImages.push(await compressImageFile(file));
+        const response = await fetch(`${API_URL}/api/user/properties/${encodeURIComponent(id)}`, {
+          method: 'PUT',
+          headers: authHeaders({ 'Content-Type': 'application/json' }),
+          body: JSON.stringify({ kept_images: currentImages, new_images: newImages }),
+        });
+        const data = await response.json();
+        if (!response.ok || !data.success) throw new Error(data.message || 'Could not add free photos.');
+        banner(data.message || 'Free photos added.');
+        await loadUserPortal();
+        await loadHouses();
+      } catch (error) {
+        banner(error.message || 'Could not add free photos.');
+      } finally {
+        fileInput.value = '';
+        button?.classList.remove('pointer-events-none', 'opacity-60');
+      }
+    };
+
+    window.payAddPhotoToHouse = async (id, fileInput) => {
+      const file = fileInput.files?.[0];
+      if (!file) return banner('Choose a photo first');
+      const compressed = await compressImageFile(file);
+      fileInput.value = '';
+      pay('ADD_PHOTO', null, null, id, compressed);
+    };
+
+    async function loadUserPortal() {
+      const loadingState = document.getElementById('portalLoadingState');
+      const loadingMessage = document.getElementById('portalLoadingMessage');
+      if (!portalHasLoaded) {
+        loadingState.querySelector('button')?.remove();
+        loadingState.querySelector('.listing-loader')?.classList.remove('hidden');
+        loadingState.classList.remove('hidden');
+        loadingMessage.textContent = 'Loading your account and listings…';
+        document.querySelectorAll('.portal-data-section').forEach((section) => section.classList.add('hidden'));
+      }
+      try {
+        await loadUserPortalData();
+        portalHasLoaded = true;
+        loadingState.classList.add('hidden');
+        document.querySelectorAll('.portal-data-section').forEach((section) => section.classList.remove('hidden'));
+        document.getElementById('portalContactSection').classList.add('hidden');
+      } catch (error) {
+        const message = error.message || 'Could not load your account.';
+        banner(message);
+        if (!portalHasLoaded) {
+          loadingState.querySelector('.listing-loader')?.classList.add('hidden');
+          loadingMessage.textContent = `${message} `;
+          const retryButton = document.createElement('button');
+          retryButton.type = 'button';
+          retryButton.textContent = 'Try again';
+          retryButton.className = 'ml-2 rounded-lg border border-emerald-500 bg-white px-3 py-1.5 text-sm font-semibold text-emerald-800';
+          retryButton.addEventListener('click', loadUserPortal);
+          loadingState.append(retryButton);
+        }
+        return null;
+      }
+    }
+
+    async function loadUserPortalData() {
+      const pRes = await fetch(`${API_URL}/api/plans`);
+      const pData = await pRes.json();
+      if (!pRes.ok || !pData.success) throw new Error(pData.message || 'Could not load account plans.');
+      const cfg = pData.data?.config || {};
+      activePriorityPlans = pData.data?.priorityPlans || [];
+      const freePostsAllowed = Number(cfg.free_posts_allowed || 5);
+      const freeContactDays = Number(cfg.free_post_duration_days || 14);
+      addPhotoPrice = Number(cfg.add_photo_price || 30);
+      document.getElementById('addPhotoFeeLabel').textContent = addPhotoPrice;
+
+      const dRes = await fetch(`${API_URL}/api/user/dashboard`, { headers: authHeaders() });
+      const dData = await dRes.json();
+      if (!dRes.ok || !dData.success) throw new Error(dData.message || 'Could not load your account.');
+
+      user = dData.data.user;
+      refreshNav();
+
+      const props = dData.data.properties || [];
+      const postsUsed = Number(user.free_post_used || 0);
+      document.getElementById('quotaNote').innerHTML =
+        `<strong>${Math.max(0, freePostsAllowed - postsUsed)}</strong> of <strong>${freePostsAllowed}</strong> free listing posts remaining for this account. Listings stay visible; contacts are free for ${freeContactDays} days, then unlock for a Lodora system fee. Three photos are included per new post; the fourth costs <strong>${addPhotoPrice} KES</strong>.`;
+      window._userProps = props;
+
+      document.getElementById('myHousesBox').innerHTML = props.map((h) => {
+        const imgs = JSON.parse(h.images_json || '[]');
+        const remainingDays = daysRemaining(h.expires_at);
+        const priorityDays = h.priority_expires_at && new Date(h.priority_expires_at).getTime() > Date.now()
+          ? daysRemaining(h.priority_expires_at)
+          : 0;
+        const listingStatus = h.availability_status;
+        const contactStatus = h.contact_hidden || remainingDays === 0 ? 'CONTACTS LOCKED' : 'CONTACTS FREE';
+        return `
+          <details class="border rounded-xl bg-slate-50">
+            <summary class="cursor-pointer p-4">
+              <span class="block text-base font-bold">${h.title} (${formatRentLabel(h)})</span>
+              ${priorityDays ? `<span class="mt-1 inline-block rounded-full bg-amber-100 px-2 py-1 text-[10px] font-bold uppercase text-amber-900">Sponsored · ${h.priority_label || 'Priority'} · ${priorityDays} day(s) remaining</span>` : ''}
+              <span class="mt-1 block text-sm text-slate-600">Approval: <strong>${h.approval_status}</strong> · Listing: <strong>${listingStatus}</strong> · <strong>${contactStatus}</strong> · ${remainingDays} free contact days remaining</span>
+              ${h.approval_status === 'REJECTED' ? `<span class="mt-1 block text-sm font-semibold text-red-700">Admin rejection reason: ${escapeHtml(h.rejection_reason || 'No reason was provided.')}</span>` : ''}
+            </summary>
+            <div class="space-y-4 border-t p-4">
+            <div class="flex flex-wrap justify-between items-center gap-2">
+              <div>
+                <div class="text-sm text-slate-500">Owner tools · Status: <strong>${listingStatus}</strong></div>
+              </div>
+              <div class="flex gap-1.5 flex-wrap">
+                <button type="button" onclick="setHouseStatus('${h.id}', 'OCCUPIED', this)" class="px-2.5 py-1 rounded border bg-white text-xs font-semibold">Occupied</button>
+                <button type="button" onclick="setHouseStatus('${h.id}', 'AVAILABLE', this)" class="px-2.5 py-1 rounded border bg-white text-xs font-semibold">Available</button>
+                </div>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-2">
+              <input id="edit-title-${h.id}" value="${h.title.replace(/"/g, '&quot;')}" class="border rounded px-2.5 py-1.5 text-xs bg-white" />
+              <fieldset class="space-y-2 rounded border bg-white p-2 md:col-span-3">
+                <legend class="px-1 text-xs font-semibold">Types in this building</legend>
+                <div class="grid grid-cols-2 gap-2 sm:grid-cols-3">
+                  ${[...new Set([...PROPERTY_TYPES, ...propertyTypesFor(h)])].map((type) => `<label class="flex items-center gap-1.5 text-xs"><input type="checkbox" name="editPropertyType-${h.id}" value="${escapeHtml(type)}" onchange="refreshEditPricing('${h.id}')" ${propertyTypesFor(h).includes(type) ? 'checked' : ''} /> ${escapeHtml(type)}</label>`).join('')}
+                </div>
+              </fieldset>
+              <fieldset class="space-y-2 rounded border bg-white p-2 md:col-span-3">
+                <legend class="px-1 text-xs font-semibold">Price for each selected type</legend>
+                <div id="editRentPricing-${h.id}" class="grid grid-cols-1 gap-2 sm:grid-cols-2"></div>
+              </fieldset>
+              <input id="edit-county-${h.id}" value="${h.county || ''}" placeholder="County" class="border rounded px-2.5 py-1.5 text-xs bg-white" />
+              <input id="edit-town-${h.id}" value="${h.town || ''}" placeholder="Town" class="border rounded px-2.5 py-1.5 text-xs bg-white" />
+              <input id="edit-estate-${h.id}" value="${h.estate || ''}" placeholder="Estate" class="border rounded px-2.5 py-1.5 text-xs bg-white" />
+              <button type="button" id="editLocationButton-${h.id}" data-saved-lat="${h.pin_lat ?? ''}" data-saved-lng="${h.pin_lng ?? ''}" data-lat="${h.pin_lat ?? ''}" data-lng="${h.pin_lng ?? ''}" onclick="captureLocation('edit', '${h.id}')" class="border rounded px-2.5 py-1.5 text-sm bg-white">Update location pin</button>
+              <input id="edit-pinlabel-${h.id}" value="${h.pin_label || ''}" placeholder="Pin Label" class="border rounded px-2.5 py-1.5 text-xs bg-white" />
+              <span id="editLocationStatus-${h.id}" class="text-sm text-slate-600">${h.pin_lat ? 'A location pin is saved.' : 'No location pin saved.'}</span>
+              <input id="edit-tenants-${h.id}" value="${h.target_tenants_desc || ''}" placeholder="Suitable for (youth, single mother, etc.)" class="border rounded px-2.5 py-1.5 text-xs bg-white md:col-span-3" />
+              <textarea id="edit-desc-${h.id}" rows="2" placeholder="Description" class="border rounded px-2.5 py-1.5 text-xs bg-white md:col-span-3">${h.description || ''}</textarea>
+            </div>
+
+            <div class="flex gap-2 flex-wrap items-center">
+              ${imgs.map((src) => `
+                <div class="edit-kept-img border rounded p-1 bg-white w-24 space-y-1" data-prop="${h.id}" data-src="${src}">
+                  <img src="${src}" class="w-full h-16 object-cover rounded" />
+                  <button type="button" onclick="removeExistingPhoto('${h.id}', this.parentElement.dataset.src, this)" class="w-full text-sm text-red-600 font-bold" ${imgs.length <= 1 ? 'disabled title="Keep at least one photo"' : ''}>Delete Photo</button>
+                </div>
+              `).join('')}
+              ${imgs.length < 3 ? `
+                <label class="border border-dashed rounded p-2 bg-white text-xs cursor-pointer">
+                  <span class="font-semibold text-emerald-700">+ Add free photo (${imgs.length}/3 used)</span>
+                  <input type="file" accept="image/*" multiple class="hidden" onchange="addFreePhotosToHouse('${h.id}', this)" />
+                </label>
+              ` : imgs.length < 4 ? `
+                <label class="border border-dashed rounded p-2 bg-white text-xs cursor-pointer">
+                  <span class="font-semibold text-emerald-700">+ Add fourth photo (${addPhotoPrice} KES)</span>
+                  <input type="file" accept="image/*" class="hidden" onchange="payAddPhotoToHouse('${h.id}', this)" />
+                </label>
+              ` : `<span class="text-xs text-slate-500">Maximum 4 photos reached (3 included, fourth paid)</span>`}
+            </div>
+
+            <button type="button" onclick="saveEditedHouse('${h.id}', this)" class="px-4 py-1.5 rounded bg-emerald-600 text-white text-xs font-semibold">
+              Save Changes
+            </button>
+            ${h.approval_status === 'REJECTED' && Number(h.repost_count || 0) < 1
+              ? `<button type="button" onclick="saveEditedHouse('${h.id}', this, true)" class="px-4 py-1.5 rounded bg-amber-500 text-xs font-semibold text-slate-950">Correct and repost once</button>`
+              : ''}
+            <div class="border-t pt-3">
+              <h3 class="mb-2 text-base font-semibold">Prioritize listing</h3>
+              <p class="mb-2 text-xs text-slate-600">${priorityDays ? `Sponsored priority expires in ${priorityDays} day(s).` : 'Choose a plan to mark this listing as sponsored.'}</p>
+              <div class="flex flex-wrap gap-2">${activePriorityPlans.map((plan) => `<button type="button" onclick="pay('PRIORITY_PROMOTION', null, '${plan.id}', '${h.id}', null, this, 'Prioritize this listing')" class="rounded bg-amber-600 px-3 py-2 text-sm font-semibold text-white">${plan.name} · KES ${Number(plan.price).toLocaleString()} · ${plan.duration_days} days</button>`).join('') || '<span class="text-sm text-slate-500">No priority plans are available.</span>'}</div>
+            </div>
+          </div>
+          </details>
+        `;
+      }).join('') || `<div class="text-sm text-slate-500">No houses posted yet.</div>`;
+
+      props.forEach((house) => {
+        const containerId = `editRentPricing-${house.id}`;
+        pricingDrafts[containerId] = rentPricingFor(house);
+        renderPricingEditor(containerId, propertyTypesFor(house), pricingDrafts[containerId]);
+      });
+
+      document.getElementById('myPaymentsBox').innerHTML = (dData.data.payments || []).map((pay) => `
+        <div class="border rounded-lg p-2.5 text-xs flex justify-between">
+          <span>${pay.purpose} — KES ${Number(pay.amount).toLocaleString()} (${pay.phone_number})</span>
+          <span class="font-semibold">${pay.status}</span>
+        </div>
+      `).join('');
+    }
+
+    window.setHouseStatus = async (id, availability_status, btn) => {
+      await runWithButtonFeedback(btn, async () => {
+        const res = await fetch(`${API_URL}/api/user/properties/${id}/availability`, {
+          method: 'PATCH',
+          headers: authHeaders({ 'Content-Type': 'application/json' }),
+          body: JSON.stringify({ availability_status }),
+        });
+        const data = await res.json();
+        banner(data.message);
+        loadUserPortal();
+        loadHouses();
+      }, 'Updating...', 'Updated');
+    };
+
+    window.unlockListingContact = async (propertyId, btn, activityType = 'CONTACT_UNLOCK') => {
+      trackListingActivity(propertyId, activityType);
+      await runWithButtonFeedback(btn, async () => {
+        const response = await fetch(`${API_URL}/api/properties/${encodeURIComponent(propertyId)}/contact`, {
+          headers: authHeaders(),
+        });
+        const data = await response.json();
+        if (response.status === 402 && data.code === 'CONTACT_LOCKED') {
+          window.pay(
+            'CONTACT_UNLOCK',
+            null,
+            null,
+            propertyId,
+            null,
+            btn,
+            `To unlock the contact and exact location, please pay KES ${Number(data.amount).toLocaleString()} to Lodora. It is a system fee, not a payment to the landlord or house owner. Enter the phone number that should receive the payment prompt.`,
+            { guest_payment: !userToken },
+          );
+          return;
+        }
+        if (!response.ok || !data.success) throw new Error(data.message || 'Could not load this contact.');
+        const detailResponse = await fetch(`${API_URL}/api/properties/${encodeURIComponent(propertyId)}`, {
+          headers: authHeaders(),
+        });
+        const detailData = await detailResponse.json();
+        if (!detailResponse.ok || !detailData.success) {
+          throw new Error(detailData.message || 'Contact is unlocked, but listing details could not be refreshed.');
+        }
+        unlockedContacts[propertyId] = detailData.data;
+        const listing = allHouses.find((house) => house.id === propertyId);
+        if (listing) {
+          Object.assign(listing, detailData.data, { contact_locked: false });
+        }
+        renderModalContact({ ...(listing || {}), id: propertyId, contact_locked: false });
+        await loadHouses();
+      }, 'Checking contact...', 'Contact ready');
+    };
+
+    window.pay = async (purpose, plan_id, priority_plan_id, property_id, new_photo, btn, description = '', options = {}) => {
+      paymentIntent = { purpose, plan_id, priority_plan_id, property_id, new_photo, ...options };
+      const isDonation = purpose === 'SUPPORT_LODORA' || purpose === 'COFFEE';
+      document.getElementById('paymentModalTitle').textContent = purpose === 'SUPPORT_LODORA'
+        ? 'Support Lodora'
+        : purpose === 'COFFEE' ? 'Buy a cup of coffee' : 'Confirm payment';
+      document.getElementById('paymentModalDescription').textContent = description || 'A payment prompt will be sent to the phone number below.';
+      document.getElementById('paymentAmountWrap').classList.toggle('hidden', !isDonation);
+      document.getElementById('paymentAmountInput').required = isDonation;
+      document.getElementById('paymentAmountInput').value = '';
+      document.getElementById('paymentPhoneInput').value = document.getElementById('payPhone').value.trim() || user?.call_phone || user?.phone || '';
+      document.getElementById('payStatus').textContent = '';
+      pendingPaymentId = null;
+      pendingPaymentTransactionId = '';
+      document.getElementById('paymentConfirmBtn').disabled = false;
+      document.getElementById('paymentCancelBtn').disabled = false;
+      document.getElementById('paymentConfirmBtn').textContent = 'Send payment prompt';
+      document.getElementById('paymentConfirmBtn').type = 'submit';
+      document.getElementById('paymentConfirmBtn').removeAttribute('onclick');
+      paymentWaiting = false;
+      const modal = document.getElementById('paymentModal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    };
+
+    window.closePaymentModal = () => {
+      if (paymentWaiting) return;
+      const modal = document.getElementById('paymentModal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+      paymentIntent = null;
+    };
+
+    async function completeVerifiedPayment(intent, paymentId) {
+      if (intent?.purpose === 'SUPPORT_LODORA' || intent?.purpose === 'COFFEE') return;
+      if (intent?.purpose === 'CONTACT_UNLOCK') {
+        const detailUrl = new URL(`${API_URL}/api/properties/${encodeURIComponent(intent.property_id)}`);
+        if (intent.guest_payment) detailUrl.searchParams.set('unlock_token', paymentId);
+        const response = await fetch(detailUrl, { headers: authHeaders() });
+        const data = await response.json();
+        if (!response.ok || !data.success) {
+          throw new Error(data.message || 'Payment was confirmed, but the contact and location could not be loaded.');
+        }
+        unlockedContacts[intent.property_id] = data.data;
+        const listing = allHouses.find((house) => house.id === intent.property_id);
+        if (listing) {
+          listing.contact_phone = data.data.contact_phone;
+          listing.contact_whatsapp = data.data.contact_whatsapp;
+          listing.pin_lat = data.data.pin_lat;
+          listing.pin_lng = data.data.pin_lng;
+          listing.contact_locked = false;
+        }
+        document.getElementById('modalLoc').textContent =
+          [data.data.pin_label, data.data.estate, data.data.town, data.data.county].filter(Boolean).join(', ');
+        renderModalContact({ ...data.data, id: intent.property_id, contact_locked: false });
+        await loadHouses();
+        return;
+      }
+      await loadUserPortal();
+      await loadHouses();
+    }
+
+    function paymentStatusMessage(message, paymentData = {}) {
+      const transactionId = paymentData.transaction_id || pendingPaymentTransactionId;
+      const receipt = paymentData.mpesa_token;
+      return publicPaymentMessage([
+        message,
+        transactionId ? `Transaction ID: ${transactionId}` : '',
+        receipt ? `M-Pesa token/receipt: ${receipt}` : '',
+      ].filter(Boolean).join('\n'));
+    }
+
+    window.confirmPayment = async (event) => {
+      event.preventDefault();
+      if (!paymentIntent) return banner('Choose an item to pay for first.');
+      const phone = document.getElementById('paymentPhoneInput').value.trim();
+      if (!/^(?:\+?254|0)?[17]\d{8}$/.test(phone.replace(/[\s-]/g, ''))) {
+        document.getElementById('paymentModalDescription').textContent = 'Enter a valid Kenyan mobile number.';
+        return;
+      }
+      const intent = paymentIntent;
+      const status = document.getElementById('payStatus');
+      const modal = document.getElementById('paymentModal');
+      await runWithButtonFeedback(document.getElementById('paymentConfirmBtn'), async () => {
+        status.textContent = 'Sending payment prompt…';
+        let res;
+        try {
+          const isDonation = intent.purpose === 'SUPPORT_LODORA' || intent.purpose === 'COFFEE';
+          const paymentEndpoint = isDonation
+            ? `${API_URL}/api/guest/donations`
+            : intent.guest_payment
+              ? `${API_URL}/api/guest/contact-payments`
+              : `${API_URL}/api/payments/initiate`;
+          const paymentPayload = isDonation
+            ? { purpose: intent.purpose, amount: Number(document.getElementById('paymentAmountInput').value), phone_number: phone }
+            : intent.guest_payment
+              ? { property_id: intent.property_id, phone_number: phone }
+              : { ...intent, phone_number: phone };
+          res = await fetch(paymentEndpoint, {
+            method: 'POST',
+            headers: authHeaders({ 'Content-Type': 'application/json' }),
+            body: JSON.stringify(paymentPayload),
+          });
+        } catch {
+          document.getElementById('paymentModalDescription').textContent = `Could not connect to ${API_URL}. Check the connection and try again.`;
+          return;
+        }
+        const data = await res.json();
+        if (!res.ok || !data.success || !data.data?.payment_id) {
+          status.textContent = `${publicPaymentMessage(data.message, 'Could not start payment.')} If M-Pesa deducted money or the issue continues, contact Lodora support on 0756225185.`;
+          return;
+        }
+        document.getElementById('payPhone').value = phone;
+        paymentIntent = null;
+        pendingPaymentIntent = intent;
+        pendingPaymentId = data.data.payment_id;
+        pendingPaymentTransactionId = data.data.transaction_id || data.data.external_reference || data.data.payment_id;
+        paymentWaiting = true;
+        status.textContent = paymentStatusMessage(
+          'M-Pesa prompt sent. Check your phone and enter your PIN. Waiting for payment confirmation.',
+          data.data,
+        );
+
+        let tries = 0;
+        if (pollInterval) clearInterval(pollInterval);
+        pollInterval = setInterval(async () => {
+          tries += 1;
+          try {
+            const verifyPath = intent.purpose === 'SUPPORT_LODORA' || intent.purpose === 'COFFEE'
+              ? `/api/guest/donations/${data.data.payment_id}/verify`
+              : intent.guest_payment
+                ? `/api/guest/contact-payments/${data.data.payment_id}/verify`
+                : `/api/payments/${data.data.payment_id}/verify`;
+            const verifyResponse = await fetch(`${API_URL}${verifyPath}`, { headers: authHeaders() });
+            const verifyData = await verifyResponse.json();
+            if (verifyData.data?.status === 'SUCCESSFUL') {
+              clearInterval(pollInterval);
+              pollInterval = null;
+              paymentWaiting = false;
+              pendingPaymentId = null;
+              pendingPaymentIntent = null;
+              status.textContent = paymentStatusMessage('Payment successful. Your changes are saved.', verifyData.data);
+              document.getElementById('paymentCancelBtn').disabled = false;
+              document.getElementById('paymentConfirmBtn').disabled = false;
+              document.getElementById('paymentConfirmBtn').type = 'button';
+              document.getElementById('paymentConfirmBtn').textContent = 'Done';
+              document.getElementById('paymentConfirmBtn').onclick = closePaymentModal;
+              try {
+                await completeVerifiedPayment(intent, data.data.payment_id);
+                const successMessage = intent.purpose === 'SUPPORT_LODORA'
+                  ? 'Payment successful. Thank you for supporting Lodora!'
+                  : intent.purpose === 'COFFEE'
+                    ? 'Payment successful. Thank you for buying Lodora a cup of coffee!'
+                    : intent.purpose === 'CONTACT_UNLOCK'
+                  ? 'Payment successful. The contact and exact location are now unlocked.'
+                  : 'Payment successful. Your changes are saved.';
+                status.textContent = paymentStatusMessage(successMessage, verifyData.data);
+              } catch (error) {
+                status.textContent = paymentStatusMessage(error.message || 'Payment succeeded, but the update could not be loaded.');
+              }
+            } else if (['FAILED', 'CANCELLED'].includes(verifyData.data?.status)) {
+              clearInterval(pollInterval);
+              pollInterval = null;
+              paymentWaiting = false;
+              pendingPaymentId = null;
+              pendingPaymentIntent = null;
+              const supportFailure = ' If M-Pesa deducted money or the issue continues, contact Lodora support on 0756225185.';
+              status.textContent = paymentStatusMessage(
+                `${verifyData.message || 'Payment failed or was cancelled. No changes were saved.'}${supportFailure}`,
+                verifyData.data,
+              );
+              document.getElementById('paymentCancelBtn').disabled = false;
+              document.getElementById('paymentConfirmBtn').disabled = false;
+              document.getElementById('paymentConfirmBtn').type = 'button';
+              document.getElementById('paymentConfirmBtn').textContent = 'Close';
+              document.getElementById('paymentConfirmBtn').onclick = closePaymentModal;
+            } else if (tries >= 50) {
+              clearInterval(pollInterval);
+              pollInterval = null;
+              paymentWaiting = false;
+              status.textContent = paymentStatusMessage(
+                'Payment is still unconfirmed. No changes have been applied; check payment history before retrying.',
+              );
+              document.getElementById('paymentCancelBtn').disabled = false;
+              document.getElementById('paymentConfirmBtn').disabled = false;
+              document.getElementById('paymentConfirmBtn').type = 'button';
+              document.getElementById('paymentConfirmBtn').textContent = 'Check status again';
+              document.getElementById('paymentConfirmBtn').onclick = checkPaymentStatus;
+            }
+          } catch {
+            status.textContent = 'Payment status check interrupted. Retrying…';
+            if (tries >= 50) {
+              clearInterval(pollInterval);
+              pollInterval = null;
+              paymentWaiting = false;
+              document.getElementById('paymentCancelBtn').disabled = false;
+              document.getElementById('paymentConfirmBtn').disabled = false;
+              document.getElementById('paymentConfirmBtn').type = 'button';
+              document.getElementById('paymentConfirmBtn').textContent = 'Check status again';
+              document.getElementById('paymentConfirmBtn').onclick = checkPaymentStatus;
+              status.textContent = paymentStatusMessage(
+                'Payment status could not be confirmed. No changes have been applied. Check payment history before retrying.',
+              );
+            }
+          }
+        }, 3000);
+      }, 'Sending prompt…');
+      if (paymentWaiting) {
+        document.getElementById('paymentConfirmBtn').disabled = true;
+        document.getElementById('paymentConfirmBtn').textContent = 'Waiting for payment…';
+        document.getElementById('paymentCancelBtn').disabled = true;
+      }
+    };
+
+    window.checkPaymentStatus = async () => {
+      if (!pendingPaymentId) return;
+      const button = document.getElementById('paymentConfirmBtn');
+      const cancelButton = document.getElementById('paymentCancelBtn');
+      const status = document.getElementById('payStatus');
+      const intent = pendingPaymentIntent;
+      paymentWaiting = true;
+      button.disabled = true;
+      cancelButton.disabled = true;
+      button.textContent = 'Checking…';
+      try {
+        const verifyPath = intent?.purpose === 'SUPPORT_LODORA' || intent?.purpose === 'COFFEE'
+          ? `/api/guest/donations/${pendingPaymentId}/verify`
+          : intent?.guest_payment
+            ? `/api/guest/contact-payments/${pendingPaymentId}/verify`
+            : `/api/payments/${pendingPaymentId}/verify`;
+        const response = await fetch(`${API_URL}${verifyPath}`, { headers: authHeaders() });
+        const data = await response.json();
+        if (data.data?.status === 'SUCCESSFUL') {
+          pendingPaymentId = null;
+          pendingPaymentIntent = null;
+          try {
+            await completeVerifiedPayment(intent);
+            const successMessage = intent?.purpose === 'SUPPORT_LODORA'
+              ? 'Payment successful. Thank you for supporting Lodora!'
+              : intent?.purpose === 'COFFEE'
+                ? 'Payment successful. Thank you for buying Lodora a cup of coffee!'
+                : intent?.purpose === 'CONTACT_UNLOCK'
+                  ? 'Payment successful. The contact is now unlocked.'
+                  : 'Payment successful. Your changes are saved.';
+            status.textContent = paymentStatusMessage(successMessage, data.data);
+          } catch (error) {
+            status.textContent = paymentStatusMessage(error.message || 'Payment succeeded, but the update could not be loaded.');
+          }
+        } else if (['FAILED', 'CANCELLED'].includes(data.data?.status)) {
+          pendingPaymentId = null;
+          pendingPaymentIntent = null;
+          status.textContent = paymentStatusMessage(
+            `${data.message || 'Payment failed or was cancelled.'} No changes were saved. Contact Lodora support on 0756225185 if M-Pesa deducted money.`,
+            data.data,
+          );
+        } else {
+          status.textContent = paymentStatusMessage(
+            'Payment is still pending. No changes have been applied.',
+            data.data,
+          );
+        }
+        if (!pendingPaymentId) {
+          button.type = 'button';
+          button.textContent = 'Close';
+          button.onclick = closePaymentModal;
+        } else {
+          button.textContent = 'Check status again';
+        }
+      } catch {
+        status.textContent = paymentStatusMessage('Could not check the payment status. Please retry.');
+        button.textContent = 'Check status again';
+      } finally {
+        paymentWaiting = false;
+        cancelButton.disabled = false;
+        button.disabled = false;
+      }
+    };
+
+    async function restoreSession() {
+      if (!userToken) {
+        user = null;
+        refreshNav();
+        return;
+      }
+      try {
+        const res = await fetch(`${API_URL}/api/auth/session`, { headers: authHeaders() });
+        const data = await res.json();
+        if (!res.ok || !data.success) {
+          if (res.status === 401 || res.status === 403) {
+            userToken = '';
+            user = null;
+            localStorage.removeItem('hh_auth_token');
+          }
+          if (data.code === 'ACCOUNT_SUSPENDED') {
+            openAuthModal();
+            showSuspensionReview(data.email || '');
+          }
+          return;
+        }
+        user = data.data.user;
+      } catch {
+        banner('Could not reconnect to your account. Check your connection and try again.');
+      }
+      refreshNav();
+    }
+
+    refreshNav();
+    if (!hasCookieChoice()) document.getElementById('cookieNotice').classList.remove('hidden');
+    requestAnimationFrame(() => {
+      requestAnimationFrame(() => {
+        loadHouses();
+        restoreSession();
+      });
+    });
+  </script>
+  <script>
+    (() => {
+      const installPrompt = document.getElementById('installPrompt');
+      const installButton = document.getElementById('installButton');
+      const installHelp = document.getElementById('installHelp');
+      const isStandalone = window.matchMedia('(display-mode: standalone)').matches
+        || window.navigator.standalone === true;
+      const isSecureContext = window.isSecureContext || ['localhost', '127.0.0.1'].includes(location.hostname);
+      let deferredInstallPrompt = null;
+
+      if ('serviceWorker' in navigator && isSecureContext) {
+        navigator.serviceWorker.register('./sw.js').catch((error) => {
+          console.error('Lodora service worker registration failed:', error);
+        });
+      }
+
+      if (!isStandalone && isSecureContext && localStorage.getItem('lodora_install_dismissed') !== 'yes') {
+        installPrompt.classList.remove('hidden');
+      }
+
+      window.addEventListener('beforeinstallprompt', (event) => {
+        event.preventDefault();
+        deferredInstallPrompt = event;
+        if (!isStandalone && localStorage.getItem('lodora_install_dismissed') !== 'yes') {
+          installPrompt.classList.remove('hidden');
+          installHelp.textContent = 'Add Lodora to your device for quick access to homes and listings.';
+        }
+      });
+
+      installButton.addEventListener('click', async () => {
+        if (!deferredInstallPrompt) {
+          installHelp.textContent = /iPhone|iPad|iPod/i.test(navigator.userAgent)
+            ? 'In Safari, tap Share, then choose “Add to Home Screen”.'
+            : 'Open your browser menu and choose “Install app” or “Add to Home screen”.';
+          return;
+        }
+        deferredInstallPrompt.prompt();
+        const { outcome } = await deferredInstallPrompt.userChoice;
+        deferredInstallPrompt = null;
+        if (outcome === 'accepted') installPrompt.classList.add('hidden');
+      });
+
+      document.getElementById('dismissInstallPrompt').addEventListener('click', () => {
+        installPrompt.classList.add('hidden');
+        localStorage.setItem('lodora_install_dismissed', 'yes');
+      });
+
+      window.addEventListener('appinstalled', () => {
+        installPrompt.classList.add('hidden');
+        localStorage.setItem('lodora_install_dismissed', 'yes');
+      });
+    })();
+  </script>
+</body>
+</html>
