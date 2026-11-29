@@ -11,6 +11,9 @@
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-title" content="Lodora" />
   <meta name="description" content="Find a home to rent or list your property with Lodora House Hunters and Homes." />
+  <link rel="preconnect" href="https://nyumbabackedd.onrender.com" />
+  <link rel="preconnect" href="https://cdn.tailwindcss.com" crossorigin />
+  <link rel="preconnect" href="https://www.gstatic.com" crossorigin />
   <link rel="canonical" href="https://lodora.stackcrafts.com/" />
   <meta property="og:type" content="website" />
   <meta property="og:url" content="https://lodora.stackcrafts.com/" />
@@ -204,7 +207,7 @@
           Comments
         </button>
         <button type="button" id="headerContactBtn" onclick="openContactModal()" class="rounded-lg border px-3 py-1.5 text-sm font-medium">Contact us</button>
-        <button type="button" onclick="openReferralLink()" class="rounded-lg border px-3 py-1.5 text-sm font-medium">Refer someone</button>
+        <a href="https://lodora.stackcrafts.com" target="_blank" rel="noopener noreferrer" class="rounded-lg border px-3 py-1.5 text-sm font-medium">Refer someone</a>
         <a href="faq.html" class="rounded-lg border px-3 py-1.5 text-sm font-medium">FAQs</a>
         <a href="terms.html" class="rounded-lg border px-3 py-1.5 text-sm font-medium">Terms</a>
         <button type="button" id="signOutBtn" onclick="handleSignOut()" class="hidden px-3 py-1.5 rounded-lg text-sm text-red-600 border border-red-200 hover:bg-red-50">
@@ -213,6 +216,10 @@
       </div>
     </div>
   </header>
+
+  <aside id="offlineNotice" class="hidden fixed inset-x-0 top-0 z-[70] border-b border-amber-300 bg-amber-50 px-4 py-2 text-center text-sm font-semibold text-amber-950 shadow" role="status" aria-live="polite">
+    You are offline. Some features may be unavailable until you reconnect.
+  </aside>
 
   <div id="bannerWrap" class="max-w-6xl w-full mx-auto mt-4 px-4 hidden">
     <div class="p-3 rounded-lg bg-amber-50 border border-amber-300 text-amber-900 text-sm flex justify-between items-center">
@@ -650,6 +657,8 @@
     let reportHouseId = null;
     let newPostImages = [];
     let pollInterval = null;
+    const PAYMENT_STATUS_TIMEOUT_MS = 20_000;
+    const PAYMENT_STATUS_POLL_INTERVAL_MS = 2_000;
     let pendingPaymentId = null;
     let pendingPaymentTransactionId = '';
     let pendingPaymentIntent = null;
@@ -1421,10 +1430,6 @@
       button.textContent = open ? '✕' : '☰';
     };
 
-    window.openReferralLink = () => {
-      window.open('https://house.stackcrafts.com', '_blank', 'noopener,noreferrer');
-    };
-
     window.trackListingActivity = (propertyId, activityType) => {
       const headers = authHeaders({ 'Content-Type': 'application/json' });
       fetch(`${API_URL}/api/properties/${encodeURIComponent(propertyId)}/activity`, {
@@ -1470,7 +1475,7 @@
           return;
         }
 
-        container.innerHTML = allHouses.map((h) => {
+        container.innerHTML = allHouses.map((h, index) => {
           const waText = encodeURIComponent(`Hello, I saw "${h.title}" on Lodora. Is it available?`);
           const typeRates = rentDetailsFor(h);
           const contacts = unlockedContacts[h.id] || h;
@@ -1480,7 +1485,7 @@
           return `
             <article class="bg-white rounded-xl border overflow-hidden shadow-sm flex flex-col justify-between">
               <div>
-                <img src="${h.cover_image || 'https://placehold.co/600x400?text=House'}" alt="${h.title}" loading="lazy" decoding="async" class="w-full h-44 object-cover" />
+                <img src="${h.cover_image || 'https://placehold.co/600x400?text=House'}" alt="${h.title}" loading="lazy" decoding="async" fetchpriority="${index === 0 ? 'high' : 'auto'}" class="w-full h-44 object-cover" />
                 <div class="p-4 space-y-1">
                   ${sponsored ? `<span class="inline-flex rounded-full bg-amber-100 px-2 py-1 text-[10px] font-bold uppercase text-amber-900">Sponsored · ${escapeHtml(h.priority_label || 'Priority')}</span>` : ''}
                   <span class="text-xs font-semibold uppercase text-emerald-700">${propertyTypesFor(h).map(escapeHtml).join(' · ')}</span>
@@ -2124,6 +2129,32 @@
       ].filter(Boolean).join('\n'));
     }
 
+    function setDonationRetryAction(intent, label) {
+      const button = document.getElementById('paymentConfirmBtn');
+      const status = document.getElementById('payStatus');
+      if (!['SUPPORT_LODORA', 'COFFEE'].includes(intent?.purpose)) {
+        button.type = 'button';
+        button.textContent = 'Done';
+        button.onclick = closePaymentModal;
+        return;
+      }
+
+      button.type = 'button';
+      button.textContent = label;
+      button.onclick = () => {
+        paymentIntent = intent;
+        pendingPaymentId = null;
+        pendingPaymentIntent = null;
+        pendingPaymentTransactionId = '';
+        paymentWaiting = false;
+        status.textContent = '';
+        button.type = 'submit';
+        button.textContent = 'Send payment prompt';
+        button.onclick = null;
+        button.removeAttribute('onclick');
+      };
+    }
+
     window.confirmPayment = async (event) => {
       event.preventDefault();
       if (!paymentIntent) return banner('Choose an item to pay for first.');
@@ -2175,17 +2206,26 @@
           data.data,
         );
 
-        let tries = 0;
+        const pollStartedAt = Date.now();
+        let pollRequestInFlight = false;
         if (pollInterval) clearInterval(pollInterval);
         pollInterval = setInterval(async () => {
-          tries += 1;
+          if (pollRequestInFlight) return;
+          pollRequestInFlight = true;
+          let pollTimeout;
           try {
             const verifyPath = intent.purpose === 'SUPPORT_LODORA' || intent.purpose === 'COFFEE'
               ? `/api/guest/donations/${data.data.payment_id}/verify`
               : intent.guest_payment
                 ? `/api/guest/contact-payments/${data.data.payment_id}/verify`
                 : `/api/payments/${data.data.payment_id}/verify`;
-            const verifyResponse = await fetch(`${API_URL}${verifyPath}`, { headers: authHeaders() });
+            const pollController = new AbortController();
+            const remainingTime = PAYMENT_STATUS_TIMEOUT_MS - (Date.now() - pollStartedAt);
+            pollTimeout = setTimeout(() => pollController.abort(), Math.max(0, remainingTime));
+            const verifyResponse = await fetch(`${API_URL}${verifyPath}`, {
+              headers: authHeaders(),
+              signal: pollController.signal,
+            });
             const verifyData = await verifyResponse.json();
             if (verifyData.data?.status === 'SUCCESSFUL') {
               clearInterval(pollInterval);
@@ -2196,9 +2236,6 @@
               status.textContent = paymentStatusMessage('Payment successful. Your changes are saved.', verifyData.data);
               document.getElementById('paymentCancelBtn').disabled = false;
               document.getElementById('paymentConfirmBtn').disabled = false;
-              document.getElementById('paymentConfirmBtn').type = 'button';
-              document.getElementById('paymentConfirmBtn').textContent = 'Done';
-              document.getElementById('paymentConfirmBtn').onclick = closePaymentModal;
               try {
                 await completeVerifiedPayment(intent, data.data.payment_id);
                 const successMessage = intent.purpose === 'SUPPORT_LODORA'
@@ -2212,6 +2249,7 @@
               } catch (error) {
                 status.textContent = paymentStatusMessage(error.message || 'Payment succeeded, but the update could not be loaded.');
               }
+              setDonationRetryAction(intent, 'Pay again');
             } else if (['FAILED', 'CANCELLED'].includes(verifyData.data?.status)) {
               clearInterval(pollInterval);
               pollInterval = null;
@@ -2225,10 +2263,8 @@
               );
               document.getElementById('paymentCancelBtn').disabled = false;
               document.getElementById('paymentConfirmBtn').disabled = false;
-              document.getElementById('paymentConfirmBtn').type = 'button';
-              document.getElementById('paymentConfirmBtn').textContent = 'Close';
-              document.getElementById('paymentConfirmBtn').onclick = closePaymentModal;
-            } else if (tries >= 50) {
+              setDonationRetryAction(intent, 'Retry payment');
+            } else if (Date.now() - pollStartedAt >= PAYMENT_STATUS_TIMEOUT_MS) {
               clearInterval(pollInterval);
               pollInterval = null;
               paymentWaiting = false;
@@ -2243,7 +2279,7 @@
             }
           } catch {
             status.textContent = 'Payment status check interrupted. Retrying…';
-            if (tries >= 50) {
+            if (Date.now() - pollStartedAt >= PAYMENT_STATUS_TIMEOUT_MS) {
               clearInterval(pollInterval);
               pollInterval = null;
               paymentWaiting = false;
@@ -2256,8 +2292,11 @@
                 'Payment status could not be confirmed. No changes have been applied. Check payment history before retrying.',
               );
             }
+          } finally {
+            clearTimeout(pollTimeout);
+            pollRequestInFlight = false;
           }
-        }, 3000);
+        }, PAYMENT_STATUS_POLL_INTERVAL_MS);
       }, 'Sending prompt…');
       if (paymentWaiting) {
         document.getElementById('paymentConfirmBtn').disabled = true;
@@ -2300,6 +2339,7 @@
           } catch (error) {
             status.textContent = paymentStatusMessage(error.message || 'Payment succeeded, but the update could not be loaded.');
           }
+          setDonationRetryAction(intent, 'Pay again');
         } else if (['FAILED', 'CANCELLED'].includes(data.data?.status)) {
           pendingPaymentId = null;
           pendingPaymentIntent = null;
@@ -2307,6 +2347,7 @@
             `${data.message || 'Payment failed or was cancelled.'} No changes were saved. Contact Lodora support on 0756225185 if M-Pesa deducted money.`,
             data.data,
           );
+          setDonationRetryAction(intent, 'Retry payment');
         } else {
           status.textContent = paymentStatusMessage(
             'Payment is still pending. No changes have been applied.',
@@ -2314,9 +2355,11 @@
           );
         }
         if (!pendingPaymentId) {
-          button.type = 'button';
-          button.textContent = 'Close';
-          button.onclick = closePaymentModal;
+          if (!['SUCCESSFUL', 'FAILED', 'CANCELLED'].includes(data.data?.status)) {
+            button.type = 'button';
+            button.textContent = 'Close';
+            button.onclick = closePaymentModal;
+          }
         } else {
           button.textContent = 'Check status again';
         }
@@ -2372,10 +2415,52 @@
       const installPrompt = document.getElementById('installPrompt');
       const installButton = document.getElementById('installButton');
       const installHelp = document.getElementById('installHelp');
+      const offlineNotice = document.getElementById('offlineNotice');
       const isStandalone = window.matchMedia('(display-mode: standalone)').matches
         || window.navigator.standalone === true;
       const isSecureContext = window.isSecureContext || ['localhost', '127.0.0.1'].includes(location.hostname);
       let deferredInstallPrompt = null;
+      let connectionCheckInProgress = false;
+
+      const setOfflineNotice = (isOffline) => {
+        offlineNotice.classList.toggle('hidden', !isOffline);
+      };
+
+      const checkInternetConnection = async () => {
+        if (!navigator.onLine) {
+          setOfflineNotice(true);
+          return;
+        }
+        if (connectionCheckInProgress) return;
+        connectionCheckInProgress = true;
+        const controller = new AbortController();
+        const timeout = setTimeout(() => controller.abort(), 6000);
+        try {
+          await fetch(new URL('./', location.href), {
+            method: 'HEAD',
+            cache: 'no-store',
+            signal: controller.signal,
+          });
+          setOfflineNotice(!navigator.onLine);
+        } catch {
+          setOfflineNotice(true);
+        } finally {
+          clearTimeout(timeout);
+          connectionCheckInProgress = false;
+        }
+      };
+
+      window.addEventListener('offline', () => setOfflineNotice(true));
+      window.addEventListener('online', checkInternetConnection);
+      window.addEventListener('focus', checkInternetConnection);
+      document.addEventListener('visibilitychange', () => {
+        if (!document.hidden) checkInternetConnection();
+      });
+      setOfflineNotice(!navigator.onLine);
+      checkInternetConnection();
+      setInterval(() => {
+        if (!document.hidden) checkInternetConnection();
+      }, 30_000);
 
       if ('serviceWorker' in navigator && isSecureContext) {
         navigator.serviceWorker.register('./sw.js').catch((error) => {
