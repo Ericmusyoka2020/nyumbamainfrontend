@@ -1,3 +1,4 @@
+
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -97,7 +98,31 @@
       body > header { padding: .5rem .65rem; }
       body > header .max-w-6xl { flex-wrap: nowrap; gap: .5rem; }
       body > header .max-w-6xl { position: relative; }
-      #mobileNavToggle { flex: 0 0 auto; margin-left: auto; }
+      .support-menu-action {
+        display: flex;
+        min-width: 0;
+        overflow: hidden;
+        border: 1px solid #a7f3d0;
+        border-radius: .5rem;
+        background: #ecfdf5;
+      }
+      .support-menu-action > button:first-child {
+        flex: 1;
+        border: 0;
+        border-radius: 0;
+        background: transparent;
+        color: #065f46;
+      }
+      #mobileNavToggle {
+        flex: 0 0 2.5rem;
+        border: 0;
+        border-left: 1px solid #a7f3d0;
+        border-radius: 0;
+        background: transparent;
+        color: #123f9a;
+        margin: 0;
+        padding: .35rem;
+      }
       .brand-mark { width: 2.65rem; height: 2.65rem; }
       .brand-name { font-size: 1rem; line-height: 1.15; text-align: left; }
       .mobile-quick-actions {
@@ -153,10 +178,12 @@
         <img src="logo.png" alt="Lodora House Hunters and Homes logo" class="brand-mark shrink-0" />
         <span class="brand-name">Lodora House<br class="sm:hidden" /> Hunters and Homes</span>
       </button>
-      <button type="button" id="mobileNavToggle" onclick="toggleMobileNav()" aria-label="Open menu" aria-expanded="false" class="rounded-lg border px-3 py-2 text-2xl leading-none md:hidden">⋮</button>
       <div class="mobile-quick-actions" aria-label="Quick actions">
         <button type="button" onclick="handlePostHouseClick()" class="rounded-lg bg-emerald-600 font-semibold text-white">Advertise building</button>
-        <button type="button" onclick="openSupportPage()" class="rounded-lg border border-emerald-300 bg-emerald-50 font-semibold text-emerald-900">Support Lodora to grow</button>
+        <div class="support-menu-action">
+          <button type="button" onclick="openSupportPage()" class="font-semibold">Support Lodora to grow</button>
+          <button type="button" id="mobileNavToggle" onclick="toggleMobileNav()" aria-label="Open menu" aria-expanded="false" class="text-xl leading-none md:hidden">☰</button>
+        </div>
       </div>
       <div id="mainNav" class="flex items-center gap-2 flex-wrap md:flex">
         <button type="button" onclick="showPublicBrowse()" class="px-3 py-1.5 rounded-lg border text-sm font-medium hover:bg-slate-50">
@@ -1391,7 +1418,7 @@
       const open = nav.classList.toggle('mobile-open');
       button.setAttribute('aria-expanded', String(open));
       button.setAttribute('aria-label', open ? 'Close menu' : 'Open menu');
-      button.textContent = open ? '✕' : '⋮';
+      button.textContent = open ? '✕' : '☰';
     };
 
     window.openReferralLink = () => {
